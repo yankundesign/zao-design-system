@@ -270,6 +270,69 @@ async function scrubClosing(root: Locator) {
 
 for (const mode of modes)
   for (const component of components) {
+    test(`Quiet ${mode}: ${component} rows reach both edges of the popup alike`, async ({
+      page,
+    }) => {
+      const handles = await openStudy(page, component, mode);
+      await open(page, component, handles);
+      // Dec 14: the docs' stable scrollbar gutter reserved a classic scrollbar's width on one
+      // side of every popup, so rows and Menu's separator stopped short of the trailing edge.
+      const insets = await handles.popup.evaluate((popup) => {
+        const frame = popup.getBoundingClientRect();
+        const style = getComputedStyle(popup);
+        const inner = {
+          left: frame.left + parseFloat(style.borderLeftWidth),
+          right: frame.right - parseFloat(style.borderRightWidth),
+          top: frame.top + parseFloat(style.borderTopWidth),
+          bottom: frame.bottom - parseFloat(style.borderBottomWidth),
+        };
+        const rows = [...popup.querySelectorAll('[role="menuitem"], [role="option"]')].map((row) =>
+          row.getBoundingClientRect(),
+        );
+        const separators = [...popup.querySelectorAll('[data-zao-slot="separator"]')].map((rule) =>
+          rule.getBoundingClientRect(),
+        );
+        const scroller = popup.querySelector<HTMLElement>('[class~="overflow-y-auto"]');
+        const empty = popup.querySelector<HTMLElement>('[data-zao-slot="empty"]');
+        const round = (value: number) => Math.round(value * 100) / 100;
+        return {
+          rows: rows.map((row) => [round(row.left - inner.left), round(inner.right - row.right)]),
+          separators: separators.map((rule) => [
+            round(rule.left - inner.left),
+            round(inner.right - rule.right),
+          ]),
+          top: round(rows[0]!.top - inner.top),
+          bottom: round(inner.bottom - rows.at(-1)!.bottom),
+          gutter: scroller ? getComputedStyle(scroller).scrollbarGutter : null,
+          emptyHeight: empty ? empty.getBoundingClientRect().height : null,
+        };
+      });
+      for (const [leading, trailing] of [...insets.rows, ...insets.separators]) {
+        expect(trailing).toBe(leading);
+      }
+      expect(insets.rows.length).toBeGreaterThan(1);
+      if (component === 'menu') expect(insets.separators.length).toBeGreaterThan(0);
+      if (insets.gutter !== null) expect(insets.gutter).toBe('auto');
+      // The list starts and ends the same distance inside its frame.
+      expect(insets.top).toBe(insets.bottom);
+      // Combobox: a list with matches gets no room from its empty slot.
+      if (component === 'combobox') expect(insets.emptyHeight).toBe(0);
+      await escape(page, handles);
+
+      if (component === 'combobox') {
+        await handles.trigger.fill('zzz');
+        await expect(handles.popup).toBeVisible();
+        const empty = handles.popup.locator('[data-zao-slot="empty"]');
+        await expect(empty).toHaveText('No matches found.');
+        const message = await box(empty.locator('span'));
+        const frame = await box(handles.popup);
+        // The message keeps its own inset and stays inside the frame.
+        expect(message.height).toBeGreaterThan(0);
+        expect(message.y).toBeGreaterThan(frame.y);
+        expect(message.y + message.height).toBeLessThan(frame.y + frame.height);
+      }
+    });
+
     test(`Quiet ${mode}: ${component} shares a stationary fill cue, native focus, and saved closing emphasis`, async ({
       page,
     }) => {

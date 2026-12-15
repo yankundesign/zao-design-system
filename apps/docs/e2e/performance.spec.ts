@@ -106,6 +106,106 @@ for (const host of ['body', 'main'] as const) {
   });
 }
 
+test('the landing shows its first scene before the fonts arrive', async ({ page }) => {
+  // The first scene used to wait for every font on the page, so a slow font file kept the whole
+  // page blank. It is measured and shown at once, and measured again when the fonts are in.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/*.woff2', async (route) => {
+    await held;
+    await route.continue();
+  });
+  // The load event waits for the fonts; the page does not.
+  await page.goto('/', { waitUntil: 'commit' });
+  const sequence = page.locator('[data-landing-sequence]');
+  await expect(sequence).toHaveAttribute('data-shown', '');
+  expect(await page.evaluate(() => document.fonts.status)).toBe('loading');
+  await expect(sequence).not.toHaveAttribute('data-ready');
+  await expect(page.locator('[data-landing-section="hero"] .exploded-stage')).toBeVisible();
+  release();
+  await expect(sequence).toHaveAttribute('data-ready', '');
+});
+
+test('the landing writes its measurements only on the parts that use them', async ({ page }) => {
+  // Custom properties are inherited. Set on the hero or the landing root, the screen's offsets
+  // and the field's tile restyled the drawing's six copies, or every element of the page, to
+  // reach three boxes and three grounds.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await page.locator('[data-landing-sequence][data-ready]').waitFor({ state: 'attached' });
+  const hero = page.locator('[data-landing-section="hero"]');
+  const inline = (locator: typeof hero, name: string) =>
+    locator.evaluateAll(
+      (nodes, property) =>
+        nodes.map((node) => (node as HTMLElement).style.getPropertyValue(property)),
+      name,
+    );
+  expect(await inline(hero, '--landing-screen-top')).toEqual(['']);
+  const screens = await inline(
+    hero.locator(':scope > .landing-sequence-screen'),
+    '--landing-screen-top',
+  );
+  // The ground, the title block and the foot (Dec 14 added the title block).
+  expect(screens).toHaveLength(3);
+  for (const value of screens) expect(value).toMatch(/px$/);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        getComputedStyle(
+          document.querySelector('[data-landing-section="hero"] .exploded-stage')!,
+          '::before',
+        ).maskImage.includes('blob:'),
+      ),
+    )
+    .toBe(true);
+  expect(await inline(page.locator('[data-landing]'), '--landing-field')).toEqual(['']);
+});
+
+test('a reader who asked for less data fetches a page only when they reach for its link', async ({
+  page,
+}) => {
+  // Next fetches every linked page once its link is in view: about 350 KB behind each page view.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      configurable: true,
+      value: Object.assign(new EventTarget(), { saveData: true, effectiveType: '4g' }),
+    });
+  });
+  const fetched: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.searchParams.has('_rsc')) fetched.push(url.pathname);
+  });
+  await page.goto('/foundations/space');
+  const nav = page.locator('nav.docs-nav-desktop');
+  await expect(nav.getByRole('link', { name: 'Tabs', exact: true })).toBeVisible();
+  await page.waitForTimeout(1000);
+  expect(fetched).toEqual([]);
+
+  await nav.getByRole('link', { name: 'Tabs', exact: true }).hover();
+  await expect.poll(() => fetched.some((path) => path.startsWith('/components/tabs'))).toBe(true);
+  expect(fetched.every((path) => path.startsWith('/components/tabs'))).toBe(true);
+  await nav.getByRole('link', { name: 'Tabs', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tabs' })).toBeVisible();
+});
+
+test('by default every page linked in the nav is fetched ahead, so a switch never waits', async ({
+  page,
+}) => {
+  const fetched = new Set<string>();
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.searchParams.has('_rsc')) fetched.add(url.pathname.split('/__next')[0]!);
+  });
+  await page.goto('/foundations/space');
+  await expect.poll(() => fetched.has('/components/button')).toBe(true);
+});
+
 test('switching to a component page uses its plain path and never loads the page twice', async ({
   page,
 }) => {

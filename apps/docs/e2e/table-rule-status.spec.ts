@@ -208,6 +208,20 @@ async function expectStatusGlyphs(table: Locator, forced = false) {
           'image/svg+xml',
         ).documentElement;
         const bounds = svg.getBoundingClientRect();
+        // A zero-size inline-block sits on its line's baseline.
+        const baseline = (within: Element) => {
+          const walker = document.createTreeWalker(within, NodeFilter.SHOW_TEXT);
+          let text = walker.nextNode();
+          while (text && !text.textContent!.trim()) text = walker.nextNode();
+          const mark = document.createElement('span');
+          mark.style.cssText =
+            'display:inline-block;width:0;height:0;vertical-align:baseline;pointer-events:none';
+          text!.parentNode!.insertBefore(mark, text!.nextSibling);
+          const y = mark.getBoundingClientRect().bottom;
+          mark.remove();
+          return y;
+        };
+        const row = node.closest('tr')!;
         const probe = document.createElement('span');
         probe.style.forcedColorAdjust = 'none';
         probe.style.color = forced ? 'CanvasText' : css.getPropertyValue('--zao-color-fg-default');
@@ -234,6 +248,8 @@ async function expectStatusGlyphs(table: Locator, forced = false) {
           size: parseFloat(css.getPropertyValue('--zao-space-4')),
           gap: parseFloat(css.columnGap),
           expectedGap: parseFloat(css.getPropertyValue('--zao-space-1')),
+          baseline: baseline(node),
+          rowBaseline: baseline(row.querySelector('th[scope="row"]')!),
         };
       });
     },
@@ -257,6 +273,12 @@ async function expectStatusGlyphs(table: Locator, forced = false) {
     expect(reading.width).toBe(reading.size);
     expect(reading.height).toBe(reading.size);
     expect(reading.gap).toBe(reading.expectedGap);
+    // Dec 14: the status word sits on its row's baseline; the glyph beside it no longer
+    // lifts the word.
+    expect(reading.baseline, `${reading.word} sits on the row's baseline`).toBeCloseTo(
+      reading.rowBaseline,
+      1,
+    );
     distinct.set(reading.word, JSON.stringify(reading.actual));
   }
   expect(new Set(distinct.values()).size).toBe(4);

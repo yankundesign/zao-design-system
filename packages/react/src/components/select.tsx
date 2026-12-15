@@ -103,7 +103,6 @@ export function Select({
             'field-open-cue construction-well field-well inline-flex w-full items-center justify-between gap-2 rounded-control border bg-canvas px-2 type-body text-default outline-focus transition-colors duration-fast',
             'data-disabled:cursor-not-allowed data-disabled:bg-field-disabled data-disabled:text-disabled',
             invalid ? 'border-field-invalid' : 'border-field',
-            !invalid && !disabled ? 'hover:border-strong' : null,
             heightClasses[size],
           ]
             .filter(Boolean)

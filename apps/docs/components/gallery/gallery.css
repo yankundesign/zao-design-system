@@ -139,6 +139,8 @@
   flex-direction: column;
   gap: var(--zao-space-1);
   max-width: 34rem;
+  /* A note never ends on a lone word. */
+  text-wrap: balance;
 }
 
 /* Recording frames one plate at the viewport's exact size, over the docs chrome. */
@@ -246,8 +248,17 @@ body:has(.gallery-record) .docs-nav-aside {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 38rem), 1fr));
 }
 
-.gallery[data-gallery='charts'] .gallery-stage {
-  min-height: 24rem;
+/* On the wall a plate is at least 128 fen tall, as in the landing's room: the tallest chart on
+ * its Card at the narrowest plate (Line and Histogram, about 403px at 302px wide) keeps the
+ * plate's padding, so no chart reaches past its plate on a phone. Wider plates keep 4:3. */
+.gallery[data-gallery='charts'] .gallery-wall .gallery-stage {
+  min-height: calc(var(--zao-space-1) * 128);
+}
+
+/* One track the plate's width, with no content minimum: a chart draws from its measured
+ * width, so a track sized by its content could never shrink below the chart's last drawing. */
+.gallery[data-gallery='charts'] .gallery-plate-body {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .gallery[data-gallery='charts'] .gallery-demo {

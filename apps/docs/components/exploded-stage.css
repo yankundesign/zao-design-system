@@ -23,16 +23,18 @@
   initial-value: 0px;
 }
 
-@property --exploded-lift {
+@property --exploded-tag-room-short {
   syntax: '<length>';
-  inherits: false;
+  inherits: true;
   initial-value: 0px;
 }
 
 .exploded-stage {
   --exploded-gap: calc(var(--zao-space-20) + var(--zao-space-2));
   --exploded-pick: var(--zao-space-6);
-  --exploded-tag-room: var(--zao-space-6);
+  /* The gutter left of the drawing: a whole tag (42 fen), or a layer's number alone (10 fen). */
+  --exploded-tag-room: calc(var(--zao-space-12) * 3.5);
+  --exploded-tag-room-short: var(--zao-space-10);
   --exploded-x: 0;
   position: relative;
   outline: none;
@@ -100,21 +102,24 @@
   visibility: hidden;
 }
 
+/*
+ * A layer's depth is its `translate`, and the pick's lift is its own `transform`, so picking
+ * transitions a transform alone and runs on the compositor (Nov 12). Its content is flat, so it
+ * keeps no 3D context of its own, and ghosting it never changes how it is drawn.
+ */
 .exploded-layer {
   position: absolute;
   inset: 0;
   display: none;
   pointer-events: none;
-  transform-style: preserve-3d;
-  transform: translateZ(
-    calc(var(--exploded-x) * var(--exploded-index) * var(--exploded-gap) + var(--exploded-lift))
-  );
+  translate: 0 0 calc(var(--exploded-x) * var(--exploded-index) * var(--exploded-gap));
+  transform: translateZ(0);
   /*
    * Nov 3 (Yankun): smoother picking. The layers move on the drawing's own grade (grade 1, the
    * assembly's), settle and ghost on the exit fold, and rise on the enter fold (below).
    */
   transition:
-    --exploded-lift var(--zao-motion-duration-grade-1) var(--zao-motion-easing-fold-exit),
+    transform var(--zao-motion-duration-grade-1) var(--zao-motion-easing-fold-exit),
     opacity var(--zao-motion-duration-grade-1) var(--zao-motion-easing-fold-exit);
 }
 
@@ -124,15 +129,24 @@
 
 /*
  * Driven by scroll (landing sequence, WP 2.1): the scroll timeline animates the assembly and
- * each layer's depth (`translate`), so the pose no longer transitions, and a layer's own
- * transform keeps only the pick's lift.
+ * each layer's depth (`translate`), so the pose no longer transitions.
+ *
+ * Nov 12: the copies stay laid out for the whole sequence. Built only makes them transparent,
+ * so scrolling back into Parts shows them in the same frame instead of laying out six copies of
+ * the window again.
  */
 .exploded-stage[data-scrub] {
+  overflow: clip;
   transition: none;
 }
 
 .exploded-stage[data-scrub] .exploded-layer {
-  transform: translateZ(var(--exploded-lift));
+  display: block;
+}
+
+.exploded-stage[data-scrub][data-pose='built'] .exploded-layer {
+  opacity: 0;
+  transition: none;
 }
 
 .exploded-copy,
@@ -145,18 +159,27 @@
   margin: 0;
 }
 
-/* Dashed outline of each layer's plate, drawn only as the layers come apart. */
+/*
+ * The outline of each layer's plate, drawn only as the layers come apart. Dec 14: in
+ * `border-strong`, so the plates read on the sunken ground, and solid on the two edges that lead
+ * toward the reader (the left and the bottom, as the drawing is turned); the far edges stay
+ * dashed, as hidden lines are drawn.
+ */
 .exploded-layer::before {
   position: absolute;
   inset: 0;
-  border: var(--zao-stroke-hairline) dashed var(--zao-color-border-default);
+  /* Drawn at the drawing's scale, the line is widened by it, so it prints as one hairline. */
+  border: calc(var(--zao-stroke-hairline) / var(--exploded-fit-scale, 1)) dashed
+    var(--zao-color-border-strong);
+  /* Physical: the drawing is not mirrored in RTL. */
+  border-left-style: solid;
+  border-bottom-style: solid;
   opacity: calc((var(--exploded-x) - 0.3) * 1.4);
   content: '';
 }
 
 .exploded-layer[data-layer='canvas']::before {
   border-style: solid;
-  border-color: var(--zao-color-border-default);
 }
 
 .exploded-plate {
@@ -171,17 +194,77 @@
   background-size: var(--zao-space-4) var(--zao-space-4);
 }
 
+/*
+ * The tags (Dec 14). Each stands upright in screen space, in the gutter left of the drawing,
+ * ending at its layer's top-left corner, so no tag is drawn in the tilted plane or over a label.
+ * The stage places them; picking and ghosting follow their layers on the compositor.
+ */
+.exploded-tags {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+.exploded-stage[data-pose='parts'] .exploded-tags,
+.exploded-stage[data-scrub] .exploded-tags {
+  display: block;
+}
+
+.exploded-stage[data-scrub][data-pose='built'] .exploded-tags {
+  visibility: hidden;
+}
+
 .exploded-tag {
   position: absolute;
-  inset-block-start: calc(-1 * var(--zao-space-6));
-  inset-inline-start: 0;
-  color: var(--zao-color-fg-muted);
+  inset-block-start: 0;
+  left: 0;
+  color: var(--zao-color-fg-default);
   white-space: nowrap;
   opacity: calc((var(--exploded-x) - 0.45) * 3);
 }
 
-.exploded-tag-name {
-  color: var(--zao-color-fg-default);
+.exploded-tag-step {
+  display: block;
+}
+
+.exploded-tag-body {
+  display: flex;
+  align-items: center;
+  gap: var(--zao-space-2);
+  padding-inline-end: var(--zao-space-2);
+  transition:
+    translate var(--zao-motion-duration-grade-1) var(--zao-motion-easing-fold-exit),
+    opacity var(--zao-motion-duration-grade-1) var(--zao-motion-easing-fold-exit);
+}
+
+.exploded-stage[data-tags='short'] .exploded-tag-rest {
+  display: none;
+}
+
+/* A square beside the corner: hollow while the layer hangs, ink once it has seated. */
+.exploded-tag-mark {
+  flex: none;
+  inline-size: var(--zao-space-1-5);
+  block-size: var(--zao-space-1-5);
+  box-shadow: inset 0 0 0 var(--zao-stroke-hairline) var(--zao-color-fg-default);
+}
+
+.exploded-tag-ink {
+  display: block;
+  block-size: 100%;
+  background-color: var(--zao-color-fg-default);
+  opacity: 0;
+}
+
+/* The picked layer's tag rises with it: the pick's lift along the depth axis, as it is drawn. */
+.exploded-tag[data-picked='true'] .exploded-tag-body {
+  translate: 0 calc(var(--exploded-pick) * -0.809 * var(--exploded-fit-scale, 1));
+  transition-timing-function: var(--zao-motion-easing-fold-enter);
+}
+
+.exploded-tag[data-ghost] .exploded-tag-body {
+  opacity: 0.5;
 }
 
 /*
@@ -189,16 +272,21 @@
  * stay at half strength, so the drawing still reads as one workspace while a layer is picked.
  */
 .exploded-layer[data-picked='true'] {
-  --exploded-lift: var(--exploded-pick);
+  transform: translateZ(var(--exploded-pick));
   transition-timing-function: var(--zao-motion-easing-fold-enter);
 }
 
-.exploded-stage[data-picking='true'] .exploded-layer:not([data-picked='true']) {
+/*
+ * Marked on each layer, not read from the stage, so a pick restyles six layers instead of
+ * searching every copy under the stage for them (Nov 12).
+ */
+.exploded-layer[data-ghost] {
   opacity: 0.5;
 }
 
 .exploded-focus {
   position: absolute;
+  --gap: var(--zao-space-1-5);
   --c: var(--zao-color-focus-ring);
   --a: var(--zao-space-2);
   --w: var(--zao-space-0-5);
@@ -213,19 +301,42 @@
     linear-gradient(var(--c) 0 0) bottom right / var(--w) var(--a) no-repeat;
 }
 
+/* A dashed ghost of the part the brackets hold, so they are not left around nothing (Dec 14). */
+.exploded-focus::before {
+  position: absolute;
+  inset: var(--gap);
+  border: var(--zao-stroke-hairline) dashed var(--zao-color-border-strong);
+  content: '';
+}
+
 .exploded-overlay {
   position: absolute;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .exploded-stage,
-  .exploded-layer {
+  .exploded-layer,
+  .exploded-tag-body {
     transition: none;
   }
 }
 
 @media (forced-colors: active) {
-  .exploded-layer::before {
+  .exploded-layer::before,
+  .exploded-focus::before {
     border-color: CanvasText;
+  }
+
+  .exploded-tag {
+    color: CanvasText;
+  }
+
+  .exploded-tag-mark {
+    forced-color-adjust: none;
+    box-shadow: inset 0 0 0 var(--zao-stroke-hairline) CanvasText;
+  }
+
+  .exploded-tag-ink {
+    background-color: CanvasText;
   }
 }

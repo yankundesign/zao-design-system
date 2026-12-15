@@ -14,7 +14,8 @@
     --switch-face-edge: var(--zao-color-border-default);
     position: relative;
     isolation: isolate;
-    border: var(--zao-stroke-hairline) solid var(--zao-color-border-default);
+    /* Off, the housing is known by its boundary alone, so it takes the 3:1 field edge (Dec 14). */
+    border: var(--zao-stroke-hairline) solid var(--zao-color-border-field);
     padding: 0;
     cursor: pointer;
     background: var(--zao-well-face);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Button } from '@zao/react';
 import { allTokens } from '@/lib/tokens';
@@ -10,13 +10,18 @@ const px = (id: string) => Number.parseFloat(String(allTokens[id]?.value ?? '0')
 /** Scales every published depth distance together on one island; layout never changes. */
 export function useDepthScale(contact: number, lift: number) {
   const [scale, setScale] = useState(1);
-  const style = {
-    '--zao-depth-contact': `${contact * scale}px`,
-    '--zao-depth-lift': `${lift * scale}px`,
-    '--zao-depth-rest-small': `${px('depth.rest.small') * scale}px`,
-    '--zao-depth-rest-control': `${px('depth.rest.control') * scale}px`,
-    '--zao-depth-rest-surface': `${px('depth.rest.surface') * scale}px`,
-  } as CSSProperties;
+  // One object per scale, so a memoized island skips renders that change nothing.
+  const style = useMemo(
+    () =>
+      ({
+        '--zao-depth-contact': `${contact * scale}px`,
+        '--zao-depth-lift': `${lift * scale}px`,
+        '--zao-depth-rest-small': `${px('depth.rest.small') * scale}px`,
+        '--zao-depth-rest-control': `${px('depth.rest.control') * scale}px`,
+        '--zao-depth-rest-surface': `${px('depth.rest.surface') * scale}px`,
+      }) as CSSProperties,
+    [contact, lift, scale],
+  );
   return { scale, setScale, style };
 }
 

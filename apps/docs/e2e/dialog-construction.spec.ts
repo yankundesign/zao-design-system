@@ -87,7 +87,12 @@ async function framePaint(popup: Locator) {
       border: pixel(style.borderTopColor),
       surface: resolve('var(--zao-color-bg-surface)'),
       borderToken: resolve('var(--zao-color-border-subtle)'),
+      ink: resolve('var(--zao-color-fg-default)'),
+      ground: resolve('var(--zao-color-bg-canvas)'),
       shadedToken: resolve('var(--zao-construction-side)'),
+      bands: ['x-near', 'x-far', 'y-near', 'y-far'].map((band) =>
+        resolve(`var(--zao-plane-${band})`),
+      ),
       shadowColor: shadowColor ? pixel(shadowColor) : null,
       shadow,
       shadowLengths,
@@ -146,6 +151,50 @@ async function assertInstant(element: Locator) {
   expect(motion.duration).toBeLessThanOrEqual(motion.reduced ? 0.00001 : 0);
 }
 
+/**
+ * Dec 14: the frame is drawn, then built. Once the build has run, the popup holds no running
+ * animation and never a transition. The veil stays instant.
+ */
+async function assertBuilt(popup: Locator) {
+  await settle(popup);
+  await expect(popup).toHaveCSS('transition-property', 'none');
+  expect(await popup.evaluate((node) => node.getAnimations().length)).toBe(0);
+}
+
+/** Opens the Dialog in the page and reads its first painted frames, before a round trip. */
+async function firstFrames(trigger: Locator) {
+  return trigger.evaluate(async (node) => {
+    (node as HTMLElement).click();
+    const frames = [];
+    for (let index = 0; index < 4; index++) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const popup = document.querySelector<HTMLElement>(
+        '[data-zao-component="dialog"][data-zao-slot="popup"]',
+      );
+      if (!popup) {
+        frames.push(null);
+        continue;
+      }
+      const style = getComputedStyle(popup);
+      const bounds = popup.getBoundingClientRect();
+      const title = popup.querySelector<HTMLElement>('[data-zao-slot="title"]')!;
+      frames.push({
+        fill: style.backgroundColor,
+        border: style.borderTopColor,
+        rest: parseFloat(style.getPropertyValue('--zao-plane-rest')),
+        opacity: style.opacity,
+        transform: style.transform,
+        running: popup.getAnimations().length,
+        names: style.animationName,
+        focusInside: popup.contains(document.activeElement),
+        titleOpacity: getComputedStyle(title).opacity,
+        bounds: [bounds.x, bounds.y, bounds.width, bounds.height],
+      });
+    }
+    return frames;
+  });
+}
+
 async function keyboardOutline(page: Page, button: Locator, previous?: Locator) {
   await button.focus();
   await expect(button).toBeFocused();
@@ -183,7 +232,8 @@ for (const mode of modes) {
     await expect(popup).toHaveCSS('clip-path', 'none');
     await expect(popup).toHaveCSS('backdrop-filter', 'none');
     await expect(popup.locator('[data-zao-slot="reveal-edge"]')).toHaveCount(0);
-    for (const part of [popup, backdrop]) await assertInstant(part);
+    await assertInstant(backdrop);
+    await assertBuilt(popup);
     const reading = await framePaint(popup);
     expect(reading.fill).toEqual(reading.surface);
     expect(reading.fill[3]).toBe(255);
@@ -206,6 +256,16 @@ for (const mode of modes) {
       expect(luminance(reading.shadedToken)).toBeLessThan(luminance(reading.fill));
     } else {
       expect(luminance(reading.shadedToken)).toBeGreaterThan(luminance(reading.fill));
+      // Dark planes visible (Dec 14): every band steps toward white from the face's own ink,
+      // so it is lighter than the face and than the ground behind the veil.
+      for (const band of reading.bands) {
+        expect(band[3]).toBe(255);
+        expect(luminance(band)).toBeGreaterThan(luminance(reading.fill));
+        expect(luminance(band)).toBeGreaterThan(luminance(reading.ground));
+      }
+      // Within a plane the far band is the darker step, as on every banded part.
+      expect(luminance(reading.bands[1]!)).toBeLessThan(luminance(reading.bands[0]!));
+      expect(luminance(reading.bands[3]!)).toBeLessThan(luminance(reading.bands[2]!));
     }
     for (const text of reading.text) {
       expect(contrast(text.color, reading.fill), `${text.slot} contrast`).toBeGreaterThanOrEqual(
@@ -241,12 +301,14 @@ for (const mode of modes) {
     await trigger.click();
     await expect(popup).toBeVisible();
     await expect(backdrop).toHaveCSS('opacity', '0.8');
+    await settle(popup);
     const bounds = await box(popup);
     const frame = await framePaint(popup);
     await study.evaluate((node) => node.setAttribute('data-zao-transparency', 'reduced'));
     await expect(backdrop).toHaveCSS('opacity', '1');
     await expect(popup).toHaveCSS('opacity', '1');
-    for (const part of [popup, backdrop]) await assertInstant(part);
+    await assertInstant(backdrop);
+    await assertBuilt(popup);
     expect(await box(popup)).toEqual(bounds);
     const reduced = await framePaint(popup);
     expect(reduced.fill).toEqual(frame.fill);
@@ -343,24 +405,30 @@ for (const mode of modes) {
   });
 
   for (const reducedMotion of [false, true]) {
-    test(`Quiet ${mode}, ${reducedMotion ? 'reduced' : 'normal'} motion: repeated Dialog opening and dismissal stays instant`, async ({
+    test(`Quiet ${mode}, ${reducedMotion ? 'reduced' : 'normal'} motion: repeated Dialog opening builds only the frame and dismissal stays instant`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
       const { study, trigger, popup, backdrop } = await openStudy(page, mode);
       await study.evaluate((node) => {
-        (node as HTMLElement).dataset.dialogMotionEvents = '0';
+        const host = node as HTMLElement;
+        host.dataset.dialogMotionEvents = '0';
+        host.dataset.dialogBuildEvents = '0';
         const record = (event: Event) => {
           const target = event.target as HTMLElement;
-          if (
-            target.matches(
-              '[data-zao-component="dialog"][data-zao-slot="popup"], [data-zao-slot="backdrop"]',
+          const isPopup = target.matches('[data-zao-component="dialog"][data-zao-slot="popup"]');
+          // The frame's own build (Dec 14): its face, then its planes. Nothing else may run.
+          const key =
+            isPopup &&
+            event.type === 'animationstart' &&
+            ['zao-dialog-face', 'zao-dialog-planes'].includes(
+              (event as AnimationEvent).animationName,
             )
-          ) {
-            (node as HTMLElement).dataset.dialogMotionEvents = String(
-              Number((node as HTMLElement).dataset.dialogMotionEvents) + 1,
-            );
-          }
+              ? 'dialogBuildEvents'
+              : isPopup || target.matches('[data-zao-slot="backdrop"]')
+                ? 'dialogMotionEvents'
+                : null;
+          if (key) host.dataset[key] = String(Number(host.dataset[key]) + 1);
         };
         node.addEventListener('transitionrun', record);
         node.addEventListener('animationstart', record);
@@ -373,7 +441,9 @@ for (const mode of modes) {
         await expect(popup).toHaveCSS('transform', 'none');
         await expect(popup).toHaveCSS('clip-path', 'none');
         await expect(backdrop).toHaveCSS('opacity', '0.8');
-        for (const part of [popup, backdrop]) await assertInstant(part);
+        await assertInstant(backdrop);
+        if (reducedMotion) await assertInstant(popup);
+        else await assertBuilt(popup);
         const current = await box(popup);
         if (firstBounds) expect(current).toEqual(firstBounds);
         else firstBounds = current;
@@ -383,8 +453,122 @@ for (const mode of modes) {
         await expect(trigger).toBeFocused();
       }
       await expect(study).toHaveAttribute('data-dialog-motion-events', '0');
+      await expect(study).toHaveAttribute('data-dialog-build-events', reducedMotion ? '0' : '6');
     });
   }
+
+  test(`Quiet ${mode}: the Dialog opens as its drawing at final size, then builds in place`, async ({
+    page,
+  }) => {
+    const { trigger, popup, backdrop } = await openStudy(page, mode);
+    const frames = await firstFrames(trigger);
+    const first = frames.find((frame) => frame !== null)!;
+    expect(first, 'the frame is present within two frames of the press').toBeTruthy();
+    // The drawing: an ink hairline around an open face, flat on its base.
+    expect(first.fill).toMatch(/\/ 0\)$|^transparent$|rgba\(0, 0, 0, 0\)/);
+    expect(first.rest).toBe(0);
+    expect(first.opacity).toBe('1');
+    expect(first.transform).toBe('none');
+    expect(first.titleOpacity).toBe('1');
+    expect(first.names).toBe('zao-dialog-face, zao-dialog-planes');
+    expect(first.running).toBe(2);
+    expect(frames.at(-1)!.focusInside, 'focus is inside while the frame builds').toBe(true);
+    expect(frames.at(-1)!.running, 'and the build is still running').toBeGreaterThan(0);
+    await assertInstant(backdrop);
+    await assertBuilt(popup);
+    const built = await framePaint(popup);
+    expect(built.fill).toEqual(built.surface);
+    expect(built.border).toEqual(built.borderToken);
+    expect(built.planes.rest).toBe(built.tokens.surfaceRest);
+    // Nothing translated or scaled: the built frame is where the drawing was.
+    const bounds = await box(popup);
+    expect([bounds.x, bounds.y, bounds.width, bounds.height]).toEqual(first.bounds);
+    // The drawing's line is the default ink, as Card's and Table's is.
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+    const again = (await firstFrames(trigger)).find((frame) => frame !== null)!;
+    expect(again.rest).toBe(0);
+    const drawn = await popup.evaluate((node, border) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext('2d', { willReadFrequently: true })!;
+      const pixel = (color: string) => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data];
+      };
+      const sample = document.createElement('span');
+      sample.style.color = 'var(--zao-color-fg-default)';
+      node.append(sample);
+      const ink = pixel(getComputedStyle(sample).color);
+      sample.remove();
+      return { ink, border: pixel(border) };
+    }, again.border);
+    expect(drawn.border).toEqual(drawn.ink);
+  });
+
+  test(`Quiet ${mode}: closing mid-build is instant and rapid toggling never strands the drawing`, async ({
+    page,
+  }) => {
+    const { trigger, popup, backdrop } = await openStudy(page, mode);
+    const removal = await trigger.evaluate(async (node) => {
+      const press = () => (node as HTMLElement).click();
+      const dialog = () =>
+        document.querySelector<HTMLElement>('[data-zao-component="dialog"][data-zao-slot="popup"]');
+      const escape = () =>
+        dialog()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      // Close while the face is still open and the planes are flat.
+      press();
+      await wait(40);
+      const midBuild = dialog()?.getAnimations().length ?? 0;
+      escape();
+      let frames = 0;
+      while (dialog() && frames < 30) {
+        await frame();
+        frames += 1;
+      }
+      // Then toggle faster than the build can finish, ending open.
+      for (let cycle = 0; cycle < 4; cycle++) {
+        press();
+        await wait(30);
+        escape();
+        await wait(20);
+      }
+      press();
+      return { midBuild, frames };
+    });
+    expect(removal.midBuild, 'the close arrives during the build').toBeGreaterThan(0);
+    // Base UI removes the popup in its animation check, a frame or two after the press: the
+    // build is cancelled by the ending state, never waited for.
+    expect(removal.frames).toBeLessThanOrEqual(3);
+    await expect(popup).toBeVisible();
+    await expect(popup).toHaveCount(1);
+    await assertInstant(backdrop);
+    await assertBuilt(popup);
+    const built = await framePaint(popup);
+    expect(built.fill).toEqual(built.surface);
+    expect(built.border).toEqual(built.borderToken);
+    expect(built.planes.rest).toBe(built.tokens.surfaceRest);
+    await expect(popup.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(popup).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+
+  test(`Quiet ${mode}: forced colors open the complete Dialog frame without a build`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    const { trigger, popup } = await openStudy(page, mode);
+    const first = (await firstFrames(trigger)).find((frame) => frame !== null)!;
+    expect(first.names).toBe('none');
+    expect(first.running).toBe(0);
+    expect(first.fill).not.toMatch(/\/ 0\)$|^transparent$|rgba\(0, 0, 0, 0\)/);
+    await assertInstant(popup);
+  });
 
   test(`Quiet ${mode}: forced colors preserve the Dialog boundary, readable content and outside focus`, async ({
     page,

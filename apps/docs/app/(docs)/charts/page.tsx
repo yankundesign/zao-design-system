@@ -27,7 +27,7 @@ const rules = [
   {
     name: 'One accent square',
     detail:
-      'The value that matters most: the latest, the current, the selected, or the single reading. It is drawn in full-strength ink; data never carries the seal.',
+      'The value that matters most: the latest, the current, the selected, or the single reading. Drawn in full ink. Data never carries the seal.',
   },
   {
     name: 'Motion only from data',
@@ -43,10 +43,9 @@ export default async function ChartsOverviewPage() {
   return (
     <div className="flex flex-col gap-10">
       <header className="flex max-w-2xl flex-col gap-3">
-        <h1 className="type-title">Charts</h1>
+        <h1 className="type-display">Charts</h1>
         <p className="type-body text-muted">
-          Quiet instruments for reading, inspecting, and understanding change. Every chart follows
-          the same five rules from the{' '}
+          Complete at rest, exact when inspected. Every chart follows the same five rules from the{' '}
           <Link
             href="/foundations/data-visualization"
             className="text-default underline outline-focus"
@@ -86,8 +85,8 @@ export default async function ChartsOverviewPage() {
             All charts
           </h2>
           <p className="type-body text-muted">
-            All readings are illustrative. Open a chart for its live simulation, anatomy, and
-            accessibility notes.
+            All readings are illustrative. Open a chart for its anatomy, states and accessibility
+            notes.
           </p>
         </div>
         <ChartStudy

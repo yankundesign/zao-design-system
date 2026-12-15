@@ -65,6 +65,20 @@ async function documentBox(element: Locator) {
   });
 }
 
+/** Where a face rests while its Button is pending: on its base, a rest depth back along the axis. */
+async function seatedBox(button: Locator, rest: Awaited<ReturnType<typeof documentBox>>) {
+  const { depth, x, y } = await button.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const read = (name: string) => Number.parseFloat(style.getPropertyValue(name));
+    return {
+      depth: read('--zao-plane-rest'),
+      x: read('--zao-depth-axis-x'),
+      y: read('--zao-depth-axis-y'),
+    };
+  });
+  return { ...rest, x: rest.x - x * depth, y: rest.y - y * depth };
+}
+
 async function clickTarget(page: Page, button: Locator) {
   await button.scrollIntoViewIfNeeded();
   const box = await button.boundingBox();
@@ -235,7 +249,10 @@ for (const context of contexts) {
     await expect(announcement).toHaveAttribute('data-test-mounted-before-loading', '');
     await expect(announcement).toHaveAttribute('role', 'status');
     expect(await documentBox(save)).toEqual(targetBefore);
-    expect(await documentBox(face(save))).toEqual(faceBefore);
+    // The press that started the work stays down: the face rests on its base while pending.
+    const faceSeated = await seatedBox(save, faceBefore);
+    expect(faceSeated).not.toEqual(faceBefore);
+    expect(await documentBox(face(save))).toEqual(faceSeated);
     expect(await documentBox(complete)).toEqual(neighborBefore);
     await expect(
       save.locator('[data-zao-slot="leading-icon"] > [data-zao-slot="spinner"]'),
@@ -250,7 +267,7 @@ for (const context of contexts) {
     await clickTarget(page, save);
     await save.evaluate((node) => (node as HTMLButtonElement).click());
     await settle(specimen);
-    expect(await documentBox(face(save))).toEqual(faceBefore);
+    expect(await documentBox(face(save))).toEqual(faceSeated);
     await expect(save).not.toHaveAttribute('data-zao-pressed', '');
     await form.getByRole('textbox', { name: 'Draft name', exact: true }).press('Enter');
     await expect(form).toHaveAttribute('data-demo-clicks', '1');
@@ -295,18 +312,20 @@ for (const context of contexts) {
       await expect(button.locator('svg')).toHaveCount(iconCount);
       // Eight ticks, two pixels apart, centered in the mark; they fill a tick per step.
       const ticks = spinner.locator('.button-loading-ticks');
-      expect(
-        await ticks.evaluate((node) => {
-          const box = node.getBoundingClientRect();
-          const mark = node.parentElement!.getBoundingClientRect();
-          return {
-            size: [box.width, box.height],
-            centered:
-              Math.abs(box.left + box.width / 2 - (mark.left + mark.width / 2)) < 0.01 &&
-              Math.abs(box.top + box.height / 2 - (mark.top + mark.height / 2)) < 0.01,
-          };
-        }),
-      ).toEqual({ size: [16, 8], centered: true });
+      if (slot) {
+        expect(
+          await ticks.evaluate((node) => {
+            const box = node.getBoundingClientRect();
+            const mark = node.parentElement!.getBoundingClientRect();
+            return {
+              size: [box.width, box.height],
+              centered:
+                Math.abs(box.left + box.width / 2 - (mark.left + mark.width / 2)) < 0.01 &&
+                Math.abs(box.top + box.height / 2 - (mark.top + mark.height / 2)) < 0.01,
+            };
+          }),
+        ).toEqual({ size: [16, 8], centered: true });
+      }
       for (const part of ['.button-loading-window', '.button-loading-lit']) {
         const moving = spinner.locator(part);
         await expect(moving).toHaveCSS('animation-duration', '1s');
@@ -319,12 +338,33 @@ for (const context of contexts) {
         ).toHaveCount(1);
         await expect(button.locator('[data-zao-slot="button-label"]')).toHaveCSS('opacity', '1');
       } else {
-        await expect(button.locator('[data-zao-slot="button-label"]')).toHaveCSS('opacity', '0');
+        // With no icon to stand in for, the label stays and the ticks are one row, a fen apart,
+        // on the lower edge of the face: below the label's line, clear of the face's edge.
+        const label = button.locator('[data-zao-slot="button-label"]');
+        await expect(label).toHaveCSS('opacity', '1');
+        await expect(label).toBeVisible();
+        await expect(button.locator('[data-zao-slot="loading-overlay"]')).toHaveCSS(
+          'pointer-events',
+          'none',
+        );
         const target = await documentBox(face(button));
-        const indicator = await documentBox(spinner);
-        expect(indicator.x + indicator.width / 2).toBeCloseTo(target.x + target.width / 2, 2);
-        expect(indicator.y + indicator.height / 2).toBeCloseTo(target.y + target.height / 2, 2);
+        const row = await documentBox(ticks);
+        const line = await documentBox(label);
+        // Eight hairlines a fen apart: seven gaps and the last tick, in a box of eight pitches.
+        expect([row.width, row.height]).toEqual([32, 2]);
+        expect(Number.isInteger(row.x - target.x)).toBe(true);
+        expect(Math.abs(row.x + 29 / 2 - (target.x + target.width / 2))).toBeLessThanOrEqual(0.5);
+        expect(target.y + target.height - (row.y + row.height)).toBe(2);
+        expect(row.y).toBeGreaterThanOrEqual(line.y + line.height);
       }
+      // Every pending face rests on its base in its pressed fill.
+      expect(
+        await button.evaluate((node) => {
+          const style = getComputedStyle(node);
+          const read = (name: string) => Number.parseFloat(style.getPropertyValue(name));
+          return read('--zao-face-offset') + read('--zao-plane-rest');
+        }),
+      ).toBe(0);
     }
     const defaultAnnouncements = specimen.getByRole('status').filter({ hasText: /^Loading$/ });
     expect(await defaultAnnouncements.count()).toBeGreaterThanOrEqual(4);
@@ -400,7 +440,7 @@ test.describe('Button loading with touch', () => {
     await save.tap();
     await expect(save).toHaveAttribute('data-zao-loading', '');
     await settle(specimen);
-    expect(await documentBox(face(save))).toEqual(before);
+    expect(await documentBox(face(save))).toEqual(await seatedBox(save, before));
     const target = await save.boundingBox();
     expect(target).not.toBeNull();
     await page.touchscreen.tap(target!.x + target!.width / 2, target!.y + target!.height / 2);

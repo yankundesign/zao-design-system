@@ -2,11 +2,38 @@
  * Landing sequence timing (docs/plans/2026-11-landing-sequence). Pure functions shared by the
  * sequence and the exploded drawing, so both read one assembly.
  *
- * Carried over from the WP 1.1 spike, which Yankun tried on Nov 3 without changing them: the
- * gaps close over the assembly's first 70% and the drawing turns flat over the last 30%.
+ * Dec 14 (Yankun): the scroll is rebalanced. The gaps close over the assembly's first half and
+ * the drawing turns flat over the second, so the turn, which is the payoff, gets as much travel
+ * as the seating. The Nov 3 spike had given the gaps 70%.
  */
 
-export const closeShare = 0.7;
+export const closeShare = 0.5;
+
+/**
+ * Samples across the assembly. At 50, every break of the motion is a sample: each gap closes on
+ * the fold's five facets (a tenth of the assembly per gap, so 0.02 per facet), and so does the
+ * turn. Linear keyframes between the samples then draw the fold curve exactly.
+ */
+export const assemblySteps = 50;
+
+/**
+ * The build starts by laying the ground: the canvas, which never moves, counts as seated one
+ * sample past the top. Each layer above it seats as its gap closes.
+ */
+export function seatedAt(index: number, count: number) {
+  return index === 0 ? 1 / assemblySteps : (index * closeShare) / Math.max(1, count - 1);
+}
+
+/** Points of a CSS `linear()` easing, such as the fold tokens' roof profile. */
+export function linearStops(value: string): { x: number; y: number }[] {
+  const inner = /linear\((.*)\)/.exec(value.trim())?.[1];
+  if (!inner) return [];
+  const stops = inner.split(',').map((stop) => stop.trim().split(/\s+/));
+  return stops.map(([y, x], index) => ({
+    y: Number(y),
+    x: x ? Number.parseFloat(x) / 100 : index === 0 ? 0 : 1,
+  }));
+}
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
 export const lerp = (from: number, to: number, q: number) => from + (to - from) * q;
@@ -59,8 +86,7 @@ export function tiltAt(a: number, ease: (t: number) => number) {
 
 /**
  * LS2: the layers seat from the ground up. Gap j (between layers j − 1 and j) closes in turn
- * over the first 70%; a layer's depth is the sum of the gaps still open beneath it. A layer's
- * tag retires as it lands, and the canvas tag once the drawing is flat.
+ * over the first half; a layer's depth is the sum of the gaps still open beneath it.
  */
 export function seating(a: number, count: number, gap: number, ease: (t: number) => number) {
   const width = closeShare / Math.max(1, count - 1);
@@ -72,9 +98,7 @@ export function seating(a: number, count: number, gap: number, ease: (t: number)
     for (let j = 1; j <= i; j++) z += (1 - closed[j]!) * gap;
     return z;
   });
-  const t = tiltAt(a, ease);
-  const tags = closed.map((value, i) => (i === 0 ? t > 0 : value < 1));
-  return { depths, t, tags };
+  return { depths, t: tiltAt(a, ease) };
 }
 
 /**

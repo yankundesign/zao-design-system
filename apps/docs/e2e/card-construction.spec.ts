@@ -111,6 +111,14 @@ for (const study of studies) {
           card.getByRole('heading', { name: 'North workspace', exact: true }),
         ).toBeVisible();
         await expect(card.getByText('Operational', { exact: true })).toBeVisible();
+        // A written status in the default ink with a decorative glyph, never a status color (D10).
+        const status = card.getByText('Operational', { exact: true });
+        expect(await status.evaluate((element) => getComputedStyle(element).color)).toBe(
+          await card
+            .getByRole('heading', { name: 'North workspace', exact: true })
+            .evaluate((element) => getComputedStyle(element).color),
+        );
+        await expect(status.locator('svg[aria-hidden="true"]')).toHaveCount(1);
         await expect(card.getByText('68%', { exact: true })).toHaveCount(1);
         await expect(card.getByText('68%', { exact: true })).toBeVisible();
         await expect(figure).toHaveCount(1);

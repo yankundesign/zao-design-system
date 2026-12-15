@@ -194,6 +194,11 @@ export function Ruler({
   );
 }
 
+/** A count with its noun, singular for one: "1 event", "63 events". */
+export function counted(value: number, noun: string, written: string = `${value}`) {
+  return `${written} ${noun}${value === 1 ? '' : 's'}`;
+}
+
 /** Mono axis and value labels inside the SVG, at the caption role's size. */
 export function ChartLabel({
   x,

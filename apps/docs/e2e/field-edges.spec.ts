@@ -103,6 +103,74 @@ async function paint(frame: Locator) {
 
 type Paint = Awaited<ReturnType<typeof paint>>;
 
+/** Reads the field's well: its seat and the two stepped inner walls it paints. */
+async function well(frame: Locator) {
+  return frame.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    const pixel = (color: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return Array.from(context.getImageData(0, 0, 1, 1).data);
+    };
+    const walls =
+      style.boxShadow === 'none'
+        ? []
+        : style.boxShadow.split(/,(?![^(]*\))/).map((part) => {
+            const color = part.match(/[a-z-]+\([^)]*\)/i)?.[0] ?? '';
+            const lengths = (part.replace(color, '').match(/-?\d+(?:\.\d+)?px/g) ?? []).map(
+              parseFloat,
+            );
+            return {
+              color: pixel(color),
+              x: lengths[0]!,
+              y: lengths[1]!,
+              blur: lengths[2]!,
+              spread: lengths[3]!,
+              inset: /\binset\b/.test(part),
+            };
+          });
+    return {
+      seat: Number(style.getPropertyValue('--zao-well-seat')),
+      walls,
+      contact: parseFloat(style.getPropertyValue('--zao-depth-contact')),
+      rest: parseFloat(style.getPropertyValue('--zao-depth-rest-control')),
+      axis: [
+        Number(style.getPropertyValue('--zao-depth-axis-x')),
+        Number(style.getPropertyValue('--zao-depth-axis-y')),
+      ],
+      running: node.getAnimations().length,
+      transition: style.transitionProperty,
+    };
+  });
+}
+
+type Well = Awaited<ReturnType<typeof well>>;
+
+/** Stepped, never blurred: a contact-deep near wall, then a far wall as deep as the seat. */
+function assertWell(reading: Well, depth: number, description: string) {
+  expect(reading.walls, `${description}: two walls`).toHaveLength(2);
+  const [near, far] = reading.walls as [Well['walls'][number], Well['walls'][number]];
+  for (const wall of [near, far]) {
+    expect(wall.inset, `${description}: walls are inside the frame`).toBe(true);
+    expect(wall.blur, `${description}: never blurred`).toBe(0);
+    expect(wall.spread, `${description}: no spread`).toBe(0);
+    expect(wall.color[3], `${description}: opaque`).toBe(255);
+  }
+  expect(near.x).toBeCloseTo(-reading.axis[0]! * reading.contact, 3);
+  expect(near.y).toBeCloseTo(-reading.axis[1]! * reading.contact, 3);
+  expect(far.x, `${description}: far wall depth`).toBeCloseTo(-reading.axis[0]! * depth, 3);
+  expect(far.y, `${description}: far wall depth`).toBeCloseTo(-reading.axis[1]! * depth, 3);
+}
+
+/** How far a wall leans red: zero for the warm neutral walls, large for an invalid field's. */
+function warmth(color: Pixel) {
+  return color[0]! - color[2]!;
+}
+
 function contrast(foreground: Pixel, background: Pixel) {
   const luminance = (color: Pixel) => {
     const channels = color.slice(0, 3).map((channel) => {
@@ -238,7 +306,10 @@ for (const mode of modes) {
       await normal.hover();
       await settle(normal);
       const hovered = await paint(normal);
-      expect(hovered.edge).toEqual(hovered.tokens.emphasis);
+      // Dec 14: pointing at a field no longer weakens its boundary. `border-strong` is a
+      // lighter step than the 3:1 field edge, so hover keeps the resting edge.
+      expect(hovered.edge).toEqual(hovered.tokens.rest);
+      expect(hovered.edge).not.toEqual(hovered.tokens.emphasis);
       expect(hovered.fill).toEqual(resting.fill);
       expect(await nativeGeometry(normal)).toEqual(geometry);
 
@@ -246,7 +317,7 @@ for (const mode of modes) {
       await keyboardFocus(page, targetFor(normal, field));
       await settle(normal);
       const focused = await paint(normal);
-      expect(focused.edge).toEqual(focused.tokens.emphasis);
+      expect(focused.edge).toEqual(focused.tokens.rest);
       expect(focused.fill).toEqual(resting.fill);
       await assertOutline(normal, field);
       expect(await nativeGeometry(normal)).toEqual(geometry);
@@ -302,6 +373,137 @@ for (const mode of modes) {
       } finally {
         await invalid.evaluate((node) => node.removeAttribute('data-zao-disabled'));
       }
+    });
+
+    test(`Quiet ${mode}, ${field}: the well takes the value on focus and gives it back`, async ({
+      page,
+    }) => {
+      const study = await openStudy(page, field, mode);
+      const specimen = study.locator(`[data-zao-specimen="${field}"]`);
+      const normal = specimen
+        .locator('[data-zao-field-frame]:not([data-zao-invalid], [data-zao-disabled])')
+        .first();
+      const invalid = specimen.locator('[data-zao-field-frame][data-zao-invalid]').first();
+      const disabled = specimen.locator('[data-zao-field-frame][data-zao-disabled]').first();
+      const target = targetFor(normal, field);
+
+      await normal.scrollIntoViewIfNeeded();
+      await clearFocus(page);
+      await settle(normal);
+      const geometry = await nativeGeometry(normal);
+      const resting = await well(normal);
+      expect(resting.seat).toBe(0);
+      expect(resting.rest).toBeGreaterThan(2 * resting.contact);
+      assertWell(resting, 2 * resting.contact, 'rest');
+      // The seat travels on its own role beside the generated color emphasis.
+      expect(resting.transition.split(', ')[0]).toBe('--zao-well-seat');
+
+      // Pointing is not holding: hover leaves the well at rest.
+      await normal.hover();
+      await settle(normal);
+      assertWell(await well(normal), 2 * resting.contact, 'hover');
+      await page.mouse.move(0, 0);
+
+      // Keyboard focus seats the well; the outside outline still marks it.
+      await keyboardFocus(page, target);
+      expect((await well(normal)).running, 'the seat is a transition').toBeGreaterThan(0);
+      await settle(normal);
+      const held = await well(normal);
+      expect(held.seat).toBe(1);
+      assertWell(held, resting.rest, 'keyboard focus');
+      expect(held.walls.map((wall) => wall.color)).toEqual(resting.walls.map((wall) => wall.color));
+      await assertOutline(normal, field);
+      expect(await nativeGeometry(normal), 'paint only').toEqual(geometry);
+
+      // Leaving returns on the same role, to the same rest.
+      await clearFocus(page);
+      await settle(normal);
+      expect(await well(normal)).toEqual(resting);
+
+      // Pointer focus seats it too. Select's list takes focus, so the open state holds it.
+      await target.click();
+      await settle(normal);
+      const pressed = await well(normal);
+      expect(pressed.seat).toBe(1);
+      assertWell(pressed, resting.rest, 'pointer focus');
+      expect(await nativeGeometry(normal)).toEqual(geometry);
+      await page.keyboard.press('Escape');
+      // Select hands focus back to its trigger once the list has closed; leave after that.
+      await expect(target).toBeFocused();
+      await expect(normal).not.toHaveAttribute('data-popup-open', '');
+      await clearFocus(page);
+      await settle(normal);
+      await expect.poll(async () => (await well(normal)).seat).toBe(0);
+
+      // An invalid field's walls take the invalid edge's ink, at rest and held.
+      await invalid.scrollIntoViewIfNeeded();
+      await settle(invalid);
+      const wrong = await well(invalid);
+      assertWell(wrong, 2 * wrong.contact, 'invalid rest');
+      for (const [index, wall] of wrong.walls.entries()) {
+        expect(warmth(wall.color), 'invalid walls lean toward the invalid edge').toBeGreaterThan(
+          warmth(resting.walls[index]!.color) + 12,
+        );
+      }
+      const error = await paint(invalid);
+      await keyboardFocus(page, targetFor(invalid, field));
+      await settle(invalid);
+      const wrongHeld = await well(invalid);
+      assertWell(wrongHeld, wrong.rest, 'invalid focus');
+      expect(wrongHeld.walls.map((wall) => wall.color)).toEqual(
+        wrong.walls.map((wall) => wall.color),
+      );
+      expect((await paint(invalid)).edge).toEqual(error.edge);
+      await clearFocus(page);
+
+      // Disabled and read-only fields never seat.
+      await disabled.scrollIntoViewIfNeeded();
+      await disabled.hover();
+      await settle(disabled);
+      expect((await well(disabled)).seat).toBe(0);
+      await page.mouse.move(0, 0);
+      if (field === 'text-field') {
+        await normal.evaluate((node) => node.setAttribute('readonly', ''));
+        try {
+          await keyboardFocus(page, target);
+          await settle(normal);
+          const readOnly = await well(normal);
+          expect(readOnly.seat).toBe(0);
+          assertWell(readOnly, 2 * readOnly.contact, 'read-only focus');
+        } finally {
+          await normal.evaluate((node) => node.removeAttribute('readonly'));
+          await clearFocus(page);
+        }
+      }
+    });
+
+    test(`Quiet ${mode}, ${field}: reduced motion seats the well at once and forced colors keep the outline only`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const study = await openStudy(page, field, mode);
+      const normal = study
+        .locator(`[data-zao-specimen="${field}"]`)
+        .locator('[data-zao-field-frame]:not([data-zao-invalid], [data-zao-disabled])')
+        .first();
+      await normal.scrollIntoViewIfNeeded();
+      const resting = await well(normal);
+      await keyboardFocus(page, targetFor(normal, field));
+      const held = await well(normal);
+      expect(held.running).toBe(0);
+      expect(held.seat).toBe(1);
+      assertWell(held, resting.rest, 'reduced motion');
+      await clearFocus(page);
+      const released = await well(normal);
+      expect(released.running).toBe(0);
+      expect(released.seat).toBe(0);
+
+      await page.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'active' });
+      await keyboardFocus(page, targetFor(normal, field));
+      await settle(normal);
+      expect((await well(normal)).walls, 'forced colors draw no walls').toEqual([]);
+      await expect(normal).toHaveCSS('outline-style', 'solid');
+      await expect(normal).toHaveCSS('outline-width', '2px');
     });
 
     test(`Quiet ${mode}, ${field}: restoring the old colors fails the field-edge contract`, async ({
@@ -379,12 +581,14 @@ for (const mode of modes) {
 
         await frame.hover();
         await settle(frame);
-        expect((await paint(frame)).edge).toEqual(resting.tokens.emphasis);
+        expect((await paint(frame)).edge).toEqual(resting.tokens.rest);
+        expect((await well(frame)).seat).toBe(0);
         expect(await nativeGeometry(frame)).toEqual(geometry);
         await page.mouse.move(0, 0);
         await keyboardFocus(page, targetFor(frame, field));
         await settle(frame);
-        expect((await paint(frame)).edge).toEqual(resting.tokens.emphasis);
+        expect((await paint(frame)).edge).toEqual(resting.tokens.rest);
+        expect((await well(frame)).seat).toBe(1);
         await assertOutline(frame, field);
         expect(await nativeGeometry(frame)).toEqual(geometry);
       }

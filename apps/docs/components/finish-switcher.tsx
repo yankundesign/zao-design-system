@@ -1,12 +1,20 @@
 'use client';
 
+import { Computer, HalfMoon, SunLight } from 'iconoir-react';
 import { Tabs } from '@zao/react';
 import { useFinish, type ModeSetting, type SealSetting } from './use-finish';
 
+const modeIcon = 'h-4 w-4 md:hidden';
+
+/**
+ * The header's two preferences, at the small control size so they sit under the brand. On phones
+ * each choice is its glyph or icon and keeps its name for assistive technology, so the header
+ * stays one row.
+ */
 export function FinishSwitcher() {
   const { setting, setMode, seal, setSeal } = useFinish();
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="docs-finish-switch flex min-w-0 items-center gap-2 md:gap-3">
       <Tabs.Root
         className="shrink-0 [&>.tabs-viewport]:max-w-none"
         value={seal}
@@ -24,7 +32,7 @@ export function FinishSwitcher() {
             <span aria-hidden="true" className="font-display">
               墨
             </span>
-            Ink
+            <span className="max-md:sr-only">Ink</span>
           </Tabs.Tab>
           <Tabs.Tab
             value="azurite"
@@ -35,7 +43,7 @@ export function FinishSwitcher() {
             <span aria-hidden="true" className="font-display">
               青
             </span>
-            Azurite
+            <span className="max-md:sr-only">Azurite</span>
           </Tabs.Tab>
         </Tabs.List>
       </Tabs.Root>
@@ -55,7 +63,8 @@ export function FinishSwitcher() {
             aria-checked={setting === 'system'}
             aria-selected={undefined}
           >
-            System
+            <Computer className={modeIcon} aria-hidden="true" focusable="false" />
+            <span className="max-md:sr-only">System</span>
           </Tabs.Tab>
           <Tabs.Tab
             value="light"
@@ -63,7 +72,8 @@ export function FinishSwitcher() {
             aria-checked={setting === 'light'}
             aria-selected={undefined}
           >
-            Light
+            <SunLight className={modeIcon} aria-hidden="true" focusable="false" />
+            <span className="max-md:sr-only">Light</span>
           </Tabs.Tab>
           <Tabs.Tab
             value="dark"
@@ -71,7 +81,8 @@ export function FinishSwitcher() {
             aria-checked={setting === 'dark'}
             aria-selected={undefined}
           >
-            Dark
+            <HalfMoon className={modeIcon} aria-hidden="true" focusable="false" />
+            <span className="max-md:sr-only">Dark</span>
           </Tabs.Tab>
         </Tabs.List>
       </Tabs.Root>

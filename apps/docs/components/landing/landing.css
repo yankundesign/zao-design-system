@@ -131,8 +131,12 @@
 }
 
 @media (min-width: 48rem) {
-  /* L6: 56px, 14 fen; line height is the size plus one fen. Below md, type-display applies. */
-  .landing-hero-title {
+  /*
+   * L6: 56px, 14 fen; line height is the size plus one fen. Below md, type-display applies.
+   * Dec 14: the first screen's title block names the sheet at the same size.
+   */
+  .landing-hero-title,
+  .landing-title-name {
     font-size: calc(var(--zao-space-1) * 14);
     line-height: calc(var(--zao-space-1) * 15);
     letter-spacing: -0.025em;
@@ -214,9 +218,10 @@
 /*
  * The character field (Oct 16): a faint fen grid of dots and crosses gathered into drifting
  * clusters, the ground under the drawing and under the assistant's transcript.
- * `useCharacterField` paints the tile once on the landing root; each ground fills it with a
- * semantic ink, so it follows the mode, and the drawing's copies carry it. Until the tile is
- * ready the fallback mask paints nothing.
+ * `useCharacterField` paints the tile once and declares it on these grounds by name (a ground
+ * added here is added to its list); each ground fills it with a semantic ink, so it follows the
+ * mode, and the drawing's copies carry it. Until the tile is ready the fallback mask paints
+ * nothing.
  */
 .landing-hero .exploded-stage::before,
 .landing-window-conversation::before {
@@ -424,8 +429,9 @@
   visibility: hidden;
 }
 
+/* Inherit, so the caption waits with the page while the first scene is not yet shown. */
 .landing-bracket-caption > [data-current] {
-  visibility: visible;
+  visibility: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -852,6 +858,49 @@
   }
 }
 
+/*
+ * Two readers, linked (Dec 14): a rule in ink brackets the part it governs in the card. The mark
+ * is the focus-brackets drawing on the governed part, so it closes in on the same grade and adds
+ * paint only. A rule is a quiet control: muted at rest, ink while it marks.
+ */
+.landing-reader-rule {
+  color: var(--zao-color-fg-muted);
+  transition: color var(--zao-motion-duration-fast) var(--zao-motion-easing-standard);
+}
+
+.landing-reader-rule:is([data-active], [aria-pressed='true']) {
+  color: var(--zao-color-fg-default);
+}
+
+/* The label's brackets sit inside the face: a tighter gap, in the ink that reads on the face. */
+.landing-readers .landing-reader-label {
+  --zao-bracket-gap: var(--zao-space-0-5);
+  --zao-bracket-travel: var(--zao-space-0-5);
+  --zao-bracket-arm: var(--zao-space-1);
+  --zao-bracket-stroke: var(--zao-stroke-hairline);
+  --zao-color-focus-ring: currentColor;
+  position: relative;
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-reader-rule {
+    transition: none;
+  }
+}
+
+/* Forced colors hide the brackets, so the governed part takes a system outline instead. */
+@media (forced-colors: active) {
+  .landing-readers [data-landing-reader-mark] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .landing-reader-rule:is([data-active], [aria-pressed='true']) {
+    color: Highlight;
+  }
+}
+
 /* 4. Explore ------------------------------------------------------------- */
 
 .landing-explore {
@@ -994,22 +1043,221 @@
   visibility: hidden;
 }
 
-/* The first screen's foot: the picked layer, or a still hint to scroll. */
-.landing-sequence-foot {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-block-end: var(--zao-space-6);
-  padding-inline: var(--zao-space-6);
+/*
+ * Dec 14: on a narrow screen the drawing moves aside of the title block, into the screen's room
+ * beside the stage. The stage still clips its tall window above and below.
+ */
+.landing-sequence-stage[data-ground='screen'] .exploded-stage[data-scrub] {
+  overflow-x: visible;
 }
 
-.landing-sequence-caption {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--zao-space-1-5);
-  max-inline-size: calc(var(--zao-space-20) * 8);
+/*
+ * The first screen's title block (Dec 14, Yankun; reopens LS1). A drafting title block in the
+ * sheet's own language: a hairline frame with a + on each corner, a rule, and mono readings on
+ * dotted leaders. No card and no planes. It is flat on the ground's own tone, so at Parts only
+ * its lines and text show, and over the built window it stays readable. It sits above the stage
+ * and fades on the scroll timeline during Built's hold, before the window steps back.
+ */
+.landing-sequence-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: var(--zao-space-6);
+}
+
+.landing-sequence-head[data-away] {
+  visibility: hidden;
+}
+
+.landing-title-block {
+  --title-cap: calc(var(--zao-space-1-5) + var(--zao-stroke-hairline));
+  --title-ink: var(--zao-color-border-strong);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: calc(var(--zao-space-20) * 4);
+  padding: var(--zao-space-5) var(--zao-space-5) var(--zao-space-4);
+  background-color: var(--zao-color-bg-sunken);
+  box-shadow: inset 0 0 0 var(--zao-stroke-hairline) var(--zao-color-border-default);
+}
+
+/* The sheet's + on each corner of the frame, a fen clear of nothing: it sits on the crossing. */
+.landing-title-block::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--title-cap) / -2);
+  pointer-events: none;
+  --h: var(--title-cap) var(--zao-stroke-hairline) no-repeat;
+  --v: var(--zao-stroke-hairline) var(--title-cap) no-repeat;
+  --ink: linear-gradient(var(--title-ink), var(--title-ink));
+  --mid: calc(var(--title-cap) / 2 - var(--zao-stroke-hairline) / 2);
+  background:
+    var(--ink) left 0 top var(--mid) / var(--h),
+    var(--ink) left var(--mid) top 0 / var(--v),
+    var(--ink) right 0 top var(--mid) / var(--h),
+    var(--ink) right var(--mid) top 0 / var(--v),
+    var(--ink) left 0 bottom var(--mid) / var(--h),
+    var(--ink) left var(--mid) bottom 0 / var(--v),
+    var(--ink) right 0 bottom var(--mid) / var(--h),
+    var(--ink) right var(--mid) bottom 0 / var(--v);
+}
+
+.landing-title-name,
+.landing-title-line {
   margin: 0;
-  text-align: center;
+}
+
+.landing-title-line {
+  margin-block-start: var(--zao-space-2);
+}
+
+.landing-title-readings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zao-space-1);
+  margin: var(--zao-space-4) 0 0;
+  padding-block-start: var(--zao-space-3);
+  border-block-start: var(--zao-stroke-hairline) solid var(--zao-color-border-default);
+  color: var(--zao-color-fg-default);
+}
+
+.landing-title-readings > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.landing-title-readings dd {
+  display: flex;
+  margin: 0;
+}
+
+/* One line of the column shows; the column steps a line at a time on the scroll timeline. */
+.landing-title-window {
+  display: inline-block;
+  block-size: 1lh;
+  overflow: clip;
+  text-align: end;
+}
+
+.landing-title-strip {
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-title-strip > span {
+  block-size: 1lh;
+}
+
+/*
+ * The first screen's foot (Dec 14, Yankun; replaces the Nov 12 hint plate): the roofline and
+ * the words to scroll, with a picked layer's note on its own line above them. It fades on the
+ * scroll timeline as the drawing begins to turn; the sequence then takes it off the page.
+ * (The Nov 12 plate sat bottom centre, over the canvas plate's near corner.)
+ */
+.landing-sequence-foot {
+  display: flex;
+  flex-direction: column;
+  /* Bottom left, under the title block and the tags: the sheet's margin, clear of the drawing. */
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--zao-space-4);
+  padding: var(--zao-space-6);
+}
+
+.landing-sequence-foot[data-away] {
+  visibility: hidden;
+}
+
+/* The title block's width, with room for three lines, so a note never moves the mark below it. */
+.landing-sequence-pick {
+  display: flex;
+  align-items: flex-end;
+  min-block-size: calc(3em * var(--zao-type-caption-line-height));
+  max-inline-size: calc(var(--zao-space-20) * 4);
+  margin: 0;
+}
+
+/* The mark and its words share the roof's ground line. Not an action: nothing takes the pointer. */
+.landing-sequence-hint {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--zao-space-4);
+}
+
+.landing-sequence-words {
+  margin: 0;
+  /* The words' baseline rests near the ground line. */
+  margin-block-end: calc(var(--zao-space-1) * -1);
+}
+
+/*
+ * The 举折 roof profile, eave to ridge, in an 18 by 12 fen plot. The drawing is still; the dot
+ * and the nodes' ink are their own boxes, so the scroll moves them on the compositor.
+ */
+.landing-roofline {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: calc(var(--zao-space-1) * 18);
+  block-size: calc(var(--zao-space-1) * 12);
+}
+
+.landing-roofline-drawing {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  fill: none;
+}
+
+.landing-roofline-ground {
+  stroke: var(--zao-color-border-strong);
+  stroke-width: var(--zao-stroke-hairline);
+}
+
+.landing-roofline-profile {
+  stroke: var(--zao-color-fg-default);
+  stroke-width: var(--zao-stroke-hairline);
+  stroke-linejoin: round;
+}
+
+/* A node is a small square on the profile, hollow until its layer seats. */
+.landing-roofline-node {
+  position: absolute;
+  inline-size: var(--zao-space-1-5);
+  block-size: var(--zao-space-1-5);
+  translate: -50% -50%;
+  background-color: var(--zao-color-bg-sunken);
+  box-shadow: inset 0 0 0 var(--zao-stroke-hairline) var(--zao-color-fg-default);
+}
+
+.landing-roofline-ink {
+  display: block;
+  block-size: 100%;
+  background-color: var(--zao-color-fg-default);
+  opacity: 0;
+}
+
+/* The run is the plot's own size, so its percentages are the plot's; the dot hangs on its origin. */
+.landing-roofline-run {
+  position: absolute;
+  inset: 0;
+  /* At rest, on the eave: the first point of the profile. */
+  transform: translate(0%, 100%);
+}
+
+.landing-roofline-dot {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  inline-size: var(--zao-space-2);
+  block-size: var(--zao-space-2);
+  translate: -50% -50%;
+  border-radius: var(--zao-radius-pill);
+  background-color: var(--zao-color-fg-default);
+  box-shadow: 0 0 0 var(--zao-space-0-5) var(--zao-color-bg-sunken);
 }
 
 /*
@@ -1017,9 +1265,9 @@
  * reveal after 4s keeps it readable if the script never runs.
  */
 @media (prefers-reduced-motion: no-preference) and (min-width: 64rem) and (min-height: 40rem) {
-  [data-landing-sequence]:not([data-ready]) > *,
-  body:has([data-landing-sequence]:not([data-ready])) > header,
-  body:has([data-landing-sequence]:not([data-ready])) > footer {
+  [data-landing-sequence]:not([data-shown]) > *,
+  body:has([data-landing-sequence]:not([data-shown])) > header,
+  body:has([data-landing-sequence]:not([data-shown])) > footer {
     visibility: hidden;
     animation: landing-sequence-reveal 0s 4s forwards;
   }
@@ -1039,6 +1287,38 @@
   .landing-hint-link {
     color: LinkText;
   }
+
+  .landing-title-block {
+    --title-ink: CanvasText;
+    border: var(--zao-stroke-hairline) solid CanvasText;
+    box-shadow: none;
+  }
+
+  .landing-title-block::before,
+  .landing-roofline-node,
+  .landing-roofline-dot,
+  .landing-roofline-ink {
+    forced-color-adjust: none;
+  }
+
+  .landing-roofline-ground,
+  .landing-roofline-profile {
+    stroke: CanvasText;
+  }
+
+  .landing-roofline-node {
+    background-color: Canvas;
+    box-shadow: inset 0 0 0 var(--zao-stroke-hairline) CanvasText;
+  }
+
+  .landing-roofline-ink,
+  .landing-roofline-dot {
+    background-color: CanvasText;
+  }
+
+  .landing-roofline-dot {
+    box-shadow: 0 0 0 var(--zao-space-0-5) Canvas;
+  }
 }
 
 /*
@@ -1056,7 +1336,44 @@
  * so a part that grows as it arrives, like Plan, never moves the page; the plates in a row match.
  */
 [data-landing-section='room'] .gallery-stage {
-  min-height: calc(var(--zao-space-1) * 128);
+  aspect-ratio: auto;
+  block-size: calc(var(--zao-space-1) * 128);
+  min-height: 0;
+}
+
+/*
+ * Three to a row (Dec 14) once the wall is wide enough for three plates of a chart's width; the
+ * two wide plates then take two cells, so five rows close with no cell left over. Narrower walls
+ * keep one or two to a row and every plate one cell.
+ */
+.landing-room-wall {
+  container-type: inline-size;
+}
+
+[data-landing-section='room'] .gallery-wall {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--zao-space-1) * 88)), 1fr));
+}
+
+/* Three plates of 88 fen and two 4-fen gaps: 272 fen. */
+@container (min-width: 1088px) {
+  [data-landing-section='room'] .gallery-wall > [data-wide] {
+    grid-column: span 2;
+  }
+
+  /* With the long charts on wide plates, the tallest part is the Heatmap (373px): 120 fen. */
+  [data-landing-section='room'] .gallery-stage {
+    block-size: calc(var(--zao-space-1) * 120);
+  }
+
+  [data-landing-section='room'] [data-wide] .gallery-demo {
+    width: min(100%, calc(144 * var(--zao-space-1)));
+  }
+}
+
+/* In dark a recessed ground is a near-black slab; the plate is the page's ground, framed. */
+[data-landing][data-zao-mode='dark'] [data-landing-section='room'] .gallery-stage {
+  background-color: var(--zao-color-bg-canvas);
+  box-shadow: inset 0 0 0 var(--zao-stroke-hairline) var(--zao-color-border-subtle);
 }
 
 /* One track the plate's width: a chart sizes itself to its container. */

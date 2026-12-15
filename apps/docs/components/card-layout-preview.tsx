@@ -44,7 +44,7 @@ export function CardLayoutPreview() {
   return (
     <Tabs.Root defaultValue="split">
       <p className="pb-4 type-caption text-muted">
-        The storage ring is the first chart study.{' '}
+        The storage ring follows the chart rules.{' '}
         <Link
           href="/foundations/data-visualization"
           className="text-default underline outline-focus"

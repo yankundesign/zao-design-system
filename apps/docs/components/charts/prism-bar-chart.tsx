@@ -6,6 +6,7 @@ import { ChartInspector, useInspection } from './chart-inspector';
 import { barReading, count } from './bar-chart';
 import { regionCalls, regions, regionScaleMax, stepRegionCalls } from './data';
 import { crisp, useChartWidth } from './use-chart-width';
+import { useDepthAxis } from './use-depth-axis';
 import { LiveSimulationSwitch, useLiveSimulation } from './use-live-simulation';
 
 /** Geist Mono's advance at the caption role's 12px, for placing the accent beside a label. */
@@ -26,9 +27,14 @@ export function prismProportions(slot: number) {
 /**
  * Bar's prism form: its front face carries the reading at true height on the ruler (P6). At
  * rest every bar is a flat front face, and the lead bar is built in ink with the accent
- * (P3, P4). Hovering or focusing a bar previews it in full: an ink face and its planes, one
- * shared depth along the depth axis, right and up. Selecting it keeps it so while other bars
- * are previewed (Yankun, Oct 31). Nothing tweens (P5).
+ * (P3, P4). Hovering or focusing a bar previews it in full: an ink face and its two planes.
+ * Selecting it keeps it so while other bars are previewed (Yankun, Oct 31). Nothing tweens
+ * (P5).
+ *
+ * The planes follow the finish's depth axis, like every component's (Yankun, Dec 14): the
+ * front face is the part nearest the viewer and its back sits one shared depth behind it,
+ * against the axis. With Su's up-and-right axis the planes show on the left and below, as
+ * they do on the Card the chart sits in, so one frame holds one projection.
  */
 export function PrismBarChart({
   compact = false,
@@ -46,11 +52,18 @@ export function PrismBarChart({
   const right = width - 8;
   const slot = (right - left) / values.length;
   const { face, depth } = prismProportions(slot);
-  // The plot reserves the depth above the scale's top, so the tallest bar keeps its planes
-  // and label inside it.
-  const top = 28 + depth;
-  const height = (compact ? 176 : 216) + depth;
-  const baseline = height - 30;
+  const axis = useDepthAxis(plotRef);
+  // From a face's corner to its back's: one depth against the axis.
+  const backX = -axis.x * depth || 0;
+  const backY = -axis.y * depth || 0;
+  // The plot reserves the depth on the side the planes show, above the scale's top or below
+  // the ruler, so the tallest bar keeps its planes and label inside it and the region names
+  // stay clear of a plane under the ruler.
+  const above = Math.max(0, -backY);
+  const below = Math.max(0, backY);
+  const top = 28 + above;
+  const height = (compact ? 176 : 216) + above + below;
+  const baseline = height - 30 - below;
   const y = (value: number) => baseline - (value / regionScaleMax) * (baseline - top);
   const { average, lead, summary, readout, table, data } = barReading(values, inspection.active, {
     left,
@@ -100,15 +113,26 @@ export function PrismBarChart({
                 const raised = inspected || index === selected;
                 const inked = isBuilt || raised;
                 const center = (x0 + x1) / 2;
-                const labelY = h - depth - fen;
+                const labelY = h - above - fen;
                 const label = count.format(value);
-                // Top and right planes, then each plane edge drawn once (shared edges never
-                // double up). The front face is drawn last, so it owns its three edges.
-                const topPlane = `M${x0} ${h}L${x0 + depth} ${h - depth}H${x1 + depth}L${x1} ${h}Z`;
-                const sidePlane = `M${x1} ${h}L${x1 + depth} ${h - depth}V${b - depth}L${x1} ${b}Z`;
+                // The face's edges its back shows past: the side the axis points away from,
+                // and the top or the foot likewise. Each plane joins one of them to the back.
+                const sideX = backX < 0 ? x0 : x1;
+                const farX = backX < 0 ? x1 : x0;
+                const endY = backY < 0 ? h : b;
+                const farY = backY < 0 ? b : h;
+                const sidePlane = backX
+                  ? `M${sideX} ${h}L${sideX + backX} ${h + backY}V${b + backY}L${sideX} ${b}Z`
+                  : null;
+                const endPlane = backY
+                  ? `M${x0} ${endY}L${x0 + backX} ${endY + backY}H${x1 + backX}L${x1} ${endY}Z`
+                  : null;
+                // Each plane edge drawn once (shared edges never double up). The front face
+                // is drawn last, so it owns its three edges.
                 const edges =
-                  `M${x0} ${h}L${x0 + depth} ${h - depth}H${x1 + depth}V${b - depth}L${x1} ${b}` +
-                  `M${x1} ${h}L${x1 + depth} ${h - depth}`;
+                  `M${sideX} ${farY}L${sideX + backX} ${farY + backY}V${endY + backY}` +
+                  `H${farX + backX}L${farX} ${endY}` +
+                  `M${sideX} ${endY}L${sideX + backX} ${endY + backY}`;
                 const front = `M${x0} ${b}V${h}H${x1}V${b}`;
                 return (
                   <g
@@ -120,16 +144,20 @@ export function PrismBarChart({
                   >
                     {raised && (
                       <>
-                        <path
-                          data-zao-slot="chart-prism-top"
-                          className="chart-prism-plane-top"
-                          d={topPlane}
-                        />
-                        <path
-                          data-zao-slot="chart-prism-side"
-                          className="chart-prism-plane-side"
-                          d={sidePlane}
-                        />
+                        {endPlane && (
+                          <path
+                            data-zao-slot="chart-prism-end"
+                            className="chart-prism-plane-end"
+                            d={endPlane}
+                          />
+                        )}
+                        {sidePlane && (
+                          <path
+                            data-zao-slot="chart-prism-side"
+                            className="chart-prism-plane-side"
+                            d={sidePlane}
+                          />
+                        )}
                         {/* Unpainted until forced colors outline the planes. */}
                         <path
                           data-zao-slot="chart-prism-edges"
@@ -156,7 +184,7 @@ export function PrismBarChart({
                         y={labelY - 4}
                       />
                     )}
-                    <ChartLabel x={center} y={baseline + 20} strong={inspected}>
+                    <ChartLabel x={center} y={baseline + below + 20} strong={inspected}>
                       {regions[index]!.id}
                     </ChartLabel>
                   </g>

@@ -26,7 +26,7 @@ export function BracketSetFigure({
     >
       {bracketSetParts.map((part) => (
         <g
-          key={part.name}
+          key={`${part.course} ${part.name}`}
           className="landing-bracket-part"
           data-course={part.course}
           data-picked={picked === part.course ? '' : undefined}

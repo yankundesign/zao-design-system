@@ -13,7 +13,7 @@ Yankun shared a short recording of an audio instrument: fine radial strokes arou
 1. **One stroke per datum.** Draw thin strokes only when each one is a real observation, a bin, or one part of a whole. A dense comb of strokes is a histogram, not a texture. Never fill a mark with decorative hatching.
 2. **Solid for structure, dashed for comparison.** Baselines and axes are solid hairlines with graduations and end stops, like the Tabs ruler. A dashed line always means a reference value: an average, a previous period, a target, or a median. Label it. Like that ruler it answers inspection: in Bar and Histogram a tick at the major length stands under the inspected datum, in ink, and leaves with the inspection. It is an inspection state, so it is instant (rule 5 holds).
 3. **Four slots around the plot.** The top row names the series in mono: on the left, the identifier a person or agent would query (`latency.p95`); on the right, the scale, sampling, or period. Below the plot, a summary sentence in sans says what the chart shows. The bottom row is the readout on the left and the unit on the right, in mono. Inspection writes into the readout; there is no floating tooltip.
-4. **One accent square.** Mark the value that matters most: the latest value, the current period, the selected item, or the one reading a ring shows. Use a square, never a dot, in full-strength ink (`fg-default`). Everything else stays in muted or subtle ink. Data never carries the seal: since Oct 11 the seal marks only the primary action, the current selection and focus (finish plan V1).
+4. **One accent square.** Mark the value that matters most: the latest value, the current period, the selected item, or the one reading a ring shows. Use a square, never a dot, in full-strength ink (`fg-default`). Everything else stays in muted or subtle ink. Data never carries the seal, which marks only the primary action, the current selection and focus.
 5. **Motion only from data.** Charts are still at rest and never loop. Real live data, or a simulation that says it is one, may update them: a line scrolls left, a histogram fills, the current heatmap cell darkens, bars step to new values. Updates are discrete; nothing tweens between readings, and nothing moves when the data has not changed.
 
 ## Start with the question
@@ -65,7 +65,7 @@ Each chart below applies the five rules. The [Charts](/charts) section shows the
 - A dashed line marks the average or target, with its value as a label.
 - Segmented bars, like a level meter, fit only when the data is a level or comes in steps. Otherwise they round away precision.
 - Live updates step the needles to new values.
-- **Prism form**, where a few categories are a screen's main figure. At rest every bar is a flat front face, with no planes and no plane outlines, and the lead bar is built in ink with the accent square beside its value. Hovering or focusing a bar previews it in full: an ink face and flat planes stepping toward the canvas, receding along the depth axis by one depth, a third of its face, shared by every bar in the plot. Selecting a bar keeps it in full, with the accent square, while other bars are previewed and until the selection is cleared. Depth appears and leaves at once; nothing grows, and the front faces never move. Needles stay the default.
+- **Prism form**, where a few categories are a screen's main figure. At rest every bar is a flat front face, with no planes and no plane outlines, and the lead bar is built in ink with the accent square beside its value. Hovering or focusing a bar previews it in full: an ink face and two flat planes between it and the ground. Its back sits one depth behind the face against the depth axis, as a component's base does, so with Su's axis the planes show on the left and below, in the same projection as the Card the chart sits in. The depth is a third of the face and shared by every bar in the plot; the plane below is the darker of the two. Selecting a bar keeps it in full, with the accent square, while other bars are previewed and until the selection is cleared. Depth appears and leaves at once; nothing grows, and the front faces never move. Needles stay the default.
 
 ### Line: change over time
 
@@ -88,7 +88,7 @@ Each chart below applies the five rules. The [Charts](/charts) section shows the
 
 ### Histogram: a distribution
 
-- A comb of hairlines, one per bin, on a solid baseline. This is the instrument's ring unrolled.
+- A comb of hairlines, one per bin, on a solid baseline.
 - Keep at least 3px between strokes. Tighter combs shimmer at small sizes and while scrolling.
 - Dashed lines mark p50, p95 and p99, each labeled with its value. Labels share one row, step into a second only where they would touch, and never cross another reference.
 - The accent square marks the bin of the latest observation.
@@ -107,7 +107,7 @@ Each chart below applies the five rules. The [Charts](/charts) section shows the
 - State units, totals, time ranges, bin widths, and comparison periods. Distinguish observations, estimates, stale readings, missing data, and illustrative data. Every chart in the docs says its data is illustrative.
 - Do not invent breakdowns, capacities, thresholds, trends, or forecasts. A percentage alone cannot supply them.
 - Keep geometry steady during inspection. Hover never changes lengths, angles, ordering, or scale.
-- A bar may recede along the depth axis by one depth shared by every bar in the plot. Its front face carries the reading at true scale on the ruler. Rulers and references stay in the front plane, never on a back wall. Never tilt or rotate a mark, or give it a projection of its own.
+- A bar may recede against the depth axis, as every component does, by one depth shared by every bar in the plot, so one frame holds one projection. Its front face carries the reading at true scale on the ruler. Rulers and references stay in the front plane, never on a back wall. Never tilt or rotate a mark, or give it a projection of its own.
 - A loading chart is a drawing: structure only, no marks and no numbers. The frame, ruler, scale and any known grid are drawn; the summary and readout are drawn placeholders. When data arrives, the chart builds in place on Card and Table's timing, and nothing grows from zero.
 - Use semantic colors. Pair color with text, position, or shape; status colors are only for status.
 - Label the important values directly. The summary sentence and a data view must carry every essential value; nothing requires hover.

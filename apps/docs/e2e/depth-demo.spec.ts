@@ -276,7 +276,7 @@ for (const mode of ['light', 'dark'] as const) {
         'At zero depth with normal motion, primary and secondary Button lose their spatial hover cue; approved resting and hovered fills and edges are identical. The demo does not add a substitute cue.',
     });
     await approve.click();
-    await expect(page.locator('[data-depth-result]')).toContainText('Approved the local preview.');
+    await expect(page.locator('[data-depth-result]')).toContainText('Approved the preview.');
     await expect(island.getByRole('button', { name: 'Unavailable', exact: true })).toBeDisabled();
     const setting = island.getByRole('switch', { name: 'Preview email updates' });
     await expect(setting).toBeChecked();

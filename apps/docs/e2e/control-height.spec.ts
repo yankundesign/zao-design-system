@@ -122,7 +122,7 @@ async function tabGeometry(list: Locator) {
   });
 }
 
-async function outsideFocus(target: Locator) {
+async function outsideFocus(target: Locator, placement: 'outside' | 'inset' = 'outside') {
   await expect(target).toBeFocused();
   await settle(target);
   // Button and Switch draw focus brackets outside the part (finish plan V12).
@@ -147,7 +147,9 @@ async function outsideFocus(target: Locator) {
   expect(outline.visible).toBe(true);
   expect(outline.style).not.toBe('none');
   expect(outline.width).toBeGreaterThan(0);
-  expect(outline.offset).toBeGreaterThan(0);
+  // Tabs keep the outline a fen inside the tab's own cell, clear of the rail (Dec 14).
+  if (placement === 'inset') expect(outline.offset).toBeLessThan(0);
+  else expect(outline.offset).toBeGreaterThan(0);
   expect(outline.color).not.toBe('rgba(0, 0, 0, 0)');
 }
 
@@ -324,7 +326,7 @@ for (const paint of paints)
         const initial = await tabGeometry(list);
         await page.keyboard.press('Tab');
         await overview.focus();
-        await outsideFocus(overview);
+        await outsideFocus(overview, 'inset');
         await page.keyboard.down('Space');
         await settle(list);
         expect(await tabGeometry(list)).toEqual(initial);
