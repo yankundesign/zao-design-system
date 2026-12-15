@@ -65,6 +65,13 @@
     background: transparent;
   }
 
+  /* Keyboard focus stays inside the tab's own cell (Dec 14). Outside it, the outline's lower
+   * edge lay on the primary rail, with the fishtails and ticks through it, and boxed the
+   * secondary face over its planes. A fen in, it ends half a fen clear of both. */
+  .tabs-tab:focus-visible {
+    outline-offset: calc(-1 * var(--zao-space-1));
+  }
+
   .tabs-list > [data-zao-slot='rail'] {
     position: absolute;
     inset-inline: 0;

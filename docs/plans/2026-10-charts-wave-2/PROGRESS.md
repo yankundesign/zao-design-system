@@ -34,6 +34,21 @@ CI on the first push failed "a loading chart is a drawing" on Linux, as wave 1's
 
 Screenshots in Su light and dark at 1280 and 320px: the prism form, the line with events, the forecast, the histogram with percentiles and the mirrored comparison.
 
+## Prism axis and chart fixes, Dec 14
+
+Yankun chose "Prism bar axis" on Dec 14, reopening P2 and P3: a bar in full now recedes like every component.
+
+- **The axis.** `use-depth-axis.ts` reads `--zao-depth-axis-x` and `-y` where the chart stands. A bar's back sits one shared depth behind its face, against the axis, as a component's base does. With Su's up-and-right axis the planes show on the left and below, the same projection as the Card under the chart. A finish with another axis would show them on its own trailing sides; nothing names a direction.
+- **Tones.** The side plane is `border-strong` in both modes. The end plane (the foot, with Su's axis) is the darker of the two: `fg-muted` in light, `border-default` in dark. The dashed average is `fg-muted` and crosses the side plane, so that plane never takes the muted tone. Slots are `chart-prism-side` and `chart-prism-end` (was `chart-prism-top`).
+- **Room.** The plot reserves the depth under the ruler instead of above the scale, and the region names sit below it, so nothing moves when a bar is previewed. Value labels sit a fen above the face. The plot's height is unchanged. P3's rest state, preview, keep and P4's accent are unchanged.
+- **Chart wall.** At 1440px and wider a chart's Card was 594px in a 570px plate: the plate's track took its minimum from the chart's first drawing (560px), so the chart never measured anything narrower. The track is now `minmax(0, 1fr)`. Wall plates are at least 128 fen tall, as in the landing's room, so the tallest Card (403px at a 302px Card) fits on a phone.
+- **Bar page.** The prism form's notes sat in the 180px label column; they now follow the chart in the content column.
+- **Readouts.** `counted()` writes "1 event", "1 session", "1 call" and "1 minute". The heatmap's total takes a thousands separator ("2,197 events so far"), as the histogram's does. The histogram's ranges already used an en dash in the readout, the names and the data view, so nothing changed there.
+- **RTL.** A plot's SVG keeps `direction: ltr`: it is drawn in screen coordinates, and under `dir="rtl"` an end-anchored label such as "avg 248" flipped out of the plot.
+- **Card page.** The specimen's "Operational" was the system's only status color. It is now `text-default` with the Check glyph, as Table's statuses are (D10).
+
+Verification, Dec 14: `data-visualization.spec.ts`, `storage-ring-study.spec.ts`, `card-layouts.spec.ts` and `card-construction.spec.ts`, 58 of 58 pass in an isolated build on port 3295. New coverage: the planes' sides against the axis and their clearance from the value and region labels (1280 and 320px), the wall's fit at 390, 1440 and 1920px, the singular, and the notes' column. The full suite was not run here; other builders were editing the tree.
+
 ## Decision-log draft for `BRIEF.md`
 
 Yankun adds decision-log rows. Suggested row:

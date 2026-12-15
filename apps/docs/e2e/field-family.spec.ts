@@ -199,9 +199,11 @@ for (const context of contexts.filter((item) => item.real)) {
         ),
       );
       await frame.hover();
+      // Dec 14: hover keeps the field edge; `border-strong` was a fainter step.
+      await settle(frame);
       await expect(frame).toHaveCSS(
         'border-color',
-        await colorToken(frame, '--zao-color-border-strong'),
+        await colorToken(frame, '--zao-color-border-field'),
       );
       expect(await box(frame)).toEqual(before);
       await page.mouse.move(0, 0);

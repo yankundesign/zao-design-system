@@ -65,9 +65,7 @@ export function ComponentPreview({
         <h2 id="preview-heading" className="type-heading">
           Preview
         </h2>
-        <p className="type-body text-muted">
-          Su uses the Quiet instrument direction. Use the mode switcher above to see light and dark.
-        </p>
+        <p className="type-body text-muted">Live in Su. The header switches seal and mode.</p>
       </div>
 
       <article className="flex min-w-0 flex-col gap-4" data-preview-style={activeStyle}>
@@ -102,28 +100,6 @@ export function ComponentPreview({
             Published component styling from the current ZAO tokens.
           </p>
         )}
-        {activeQuiet &&
-          ![
-            'button',
-            'icon-button',
-            'text-field',
-            'composer',
-            'conversation',
-            'combobox',
-            'select',
-            'card',
-            'dialog',
-            'menu',
-            'table',
-            'tabs',
-            'switch',
-            'progress',
-          ].includes(component) && (
-            <p className="type-caption text-muted">
-              This component inherits Quiet instrument’s shared Su values. Its own styling is still
-              open for study.
-            </p>
-          )}
       </article>
     </section>
   );

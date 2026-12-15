@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { ComponentPropsWithoutRef, KeyboardEvent, ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { Button } from './button.js';
 import { Card } from './card.js';
 import { Dialog } from './dialog.js';
@@ -88,6 +88,43 @@ export function ApprovalGate({
 
   const decided = decision !== null;
   const newlyDecided = mounted && decided && previousDecision.current === null;
+  // A record that arrived while this gate was on the page keeps its arrival for as long as it
+  // is shown, so a host render in the middle of the strike does not cut it short.
+  const arrived = useRef(false);
+  if (newlyDecided) arrived.current = true;
+  if (!decided) arrived.current = false;
+  // Once its last part has landed the record is at rest, so showing it again replays nothing.
+  const [, rest] = useReducer((count: number) => count + 1, 0);
+
+  // The strike (Dec 14). The record takes the action row's place, so where the primary face
+  // sat is measured while it is still there: from its leading edge to the row's trailing edge,
+  // where the seal will be, its own width, and the room after it (the hold's seal well).
+  const primary = useRef<HTMLElement | null>(null);
+  const strikeFrom = useRef<{ span: number; trail: number; width: number } | null>(null);
+  function measureStrike() {
+    const row = actions.current;
+    const button = primary.current;
+    strikeFrom.current = null;
+    if (!row || !button || !button.isConnected) return;
+    const rowBox = row.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    const rtl = getComputedStyle(row).direction === 'rtl';
+    strikeFrom.current = {
+      span: rtl ? box.right - rowBox.left : rowBox.right - box.left,
+      trail: rtl ? box.left - rowBox.left : rowBox.right - box.right,
+      width: box.width,
+    };
+  }
+  // Measured at the press alone: a decision the host makes on its own has nothing to strike
+  // from and arrives as a plain record.
+  function approveNow() {
+    measureStrike();
+    onApprove();
+  }
+  function declineNow() {
+    strikeFrom.current = null;
+    onDecline();
+  }
 
   // Hold to approve (CR18). The hold is input, not state: the host still learns of one approval.
   const root = useRef<HTMLDivElement>(null);
@@ -132,7 +169,7 @@ export function ApprovalGate({
     holdTimer.current = window.setTimeout(() => {
       holdTimer.current = null;
       setHold('held');
-      onApprove();
+      approveNow();
     }, beat);
   }
 
@@ -168,6 +205,7 @@ export function ApprovalGate({
         onContextMenu={(event) => event.preventDefault()}
       >
         <Button
+          ref={primary}
           variant="primary"
           disabled={disabled}
           loading={pending}
@@ -183,11 +221,12 @@ export function ApprovalGate({
       </span>
     ) : (
       <Button
+        ref={primary}
         variant="primary"
         disabled={disabled}
         loading={pending}
         loadingAnnouncement={approveLabel}
-        onClick={confirm === 'dialog' ? () => setConfirming(true) : onApprove}
+        onClick={confirm === 'dialog' ? () => setConfirming(true) : approveNow}
       >
         {approveLabel}
       </Button>
@@ -221,6 +260,7 @@ export function ApprovalGate({
           data-zao-slot="actions"
           data-zao-holding={hold === 'holding' ? '' : undefined}
           data-zao-held={hold === 'held' ? '' : undefined}
+          data-zao-confirming={confirming && !decided ? '' : undefined}
           className="approval-gate-actions"
           onFocusCapture={() => {
             actionsHadFocus.current = true;
@@ -237,7 +277,41 @@ export function ApprovalGate({
               tabIndex={-1}
               role="status"
               data-zao-slot="record"
-              data-zao-new={newlyDecided ? '' : undefined}
+              data-zao-decision={decision.kind}
+              data-zao-new={arrived.current ? '' : undefined}
+              // A completed hold has already filled the seal; a press strikes it.
+              data-zao-strike={
+                arrived.current && decision.kind === 'approved' && strikeFrom.current
+                  ? hold === 'held'
+                    ? 'held'
+                    : 'press'
+                  : undefined
+              }
+              style={
+                arrived.current && decision.kind === 'approved' && strikeFrom.current
+                  ? ({
+                      '--zao-gate-strike-span': `${strikeFrom.current.span}px`,
+                      '--zao-gate-strike-trail': `${strikeFrom.current.trail}px`,
+                      '--zao-gate-strike-width': `${strikeFrom.current.width}px`,
+                    } as CSSProperties)
+                  : undefined
+              }
+              onTransitionEnd={(event) => {
+                if (!arrived.current) return;
+                const part = event.target as HTMLElement;
+                const strike = event.currentTarget.getAttribute('data-zao-strike');
+                // A pressed strike ends with the glyph; a held one with the face closed.
+                const last =
+                  strike === 'press'
+                    ? part.parentElement?.getAttribute('data-zao-slot') === 'impression' &&
+                      !part.classList.contains('approval-gate-strike')
+                    : strike === 'held'
+                      ? part.classList.contains('approval-gate-strike')
+                      : true;
+                if (!last) return;
+                arrived.current = false;
+                rest();
+              }}
               className="approval-gate-record outline-focus"
             >
               <span data-zao-slot="record-text" className="approval-gate-record-text">
@@ -248,7 +322,15 @@ export function ApprovalGate({
                   {decision.by} · {decision.at}
                 </span>
               </span>
-              {decision.kind === 'approved' ? <SealImpression mark={mark} /> : null}
+              {decision.kind === 'approved' ? (
+                <SealImpression
+                  mark={mark}
+                  // The action's face, closing into the seal. Paint only.
+                  strike={
+                    arrived.current && strikeFrom.current ? (holdLabel ?? approveLabel) : undefined
+                  }
+                />
+              ) : null}
             </div>
           ) : (
             <>
@@ -260,7 +342,7 @@ export function ApprovalGate({
                 <span data-zao-slot="note" />
               )}
               <span className="approval-gate-actions-buttons">
-                <Button variant="secondary" disabled={disabled || pending} onClick={onDecline}>
+                <Button variant="secondary" disabled={disabled || pending} onClick={declineNow}>
                   {declineLabel}
                 </Button>
                 {approve}
@@ -284,7 +366,9 @@ export function ApprovalGate({
       </Card>
       {confirm === 'hold' ? (
         <p id={hintId} className="sr-only">
-          Press and hold to approve. Release to cancel.
+          {holdLabel
+            ? 'Press and hold to confirm. Release to cancel.'
+            : 'Press and hold to approve. Release to cancel.'}
         </p>
       ) : null}
       {confirm ? (
@@ -298,7 +382,7 @@ export function ApprovalGate({
                   {note ? <Dialog.Description>{note}</Dialog.Description> : null}
                   <Dialog.Actions note={reference}>
                     <Dialog.Close>{cancelLabel}</Dialog.Close>
-                    <Dialog.Close variant="primary" onClick={onApprove}>
+                    <Dialog.Close variant="primary" onClick={approveNow}>
                       {approveLabel}
                     </Dialog.Close>
                   </Dialog.Actions>
@@ -312,9 +396,14 @@ export function ApprovalGate({
   );
 }
 
-function SealImpression({ mark }: { mark: string }) {
+function SealImpression({ mark, strike }: { mark: string; strike?: string }) {
   return (
     <span data-zao-slot="impression" aria-hidden="true" className="approval-gate-impression">
+      {strike !== undefined ? (
+        <span className="approval-gate-strike">
+          <span className="type-button">{strike}</span>
+        </span>
+      ) : null}
       <span>{mark}</span>
     </span>
   );

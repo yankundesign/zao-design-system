@@ -59,7 +59,6 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           'transition-colors duration-fast disabled:cursor-not-allowed disabled:bg-field-disabled disabled:text-disabled',
           'disabled:placeholder:text-disabled data-invalid:border-field-invalid',
           invalid ? 'border-field-invalid' : 'border-field',
-          !invalid && !disabled ? 'hover:border-strong' : null,
           heightClasses[size],
           className,
         ]

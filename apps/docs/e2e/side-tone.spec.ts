@@ -113,6 +113,8 @@ async function planes(root: Locator, faceSelector: string | null, hostSelector: 
       return {
         face: rgba(getComputedStyle(face).backgroundColor),
         surface: rgba(hostStyle.getPropertyValue('--zao-color-bg-surface')),
+        ground: resolve('var(--zao-color-bg-canvas)'),
+        litEdge: resolve('var(--zao-color-border-strong)'),
         xNear: resolve('var(--zao-plane-x-near)'),
         xFar: resolve('var(--zao-plane-x-far)'),
         yNear: resolve('var(--zao-plane-y-near)'),
@@ -381,8 +383,22 @@ for (const study of studies) {
         for (const sample of await panel.locator('[data-zao-component="card"]').all()) {
           const reading = await planes(sample, null, null);
           expect(reading.rest, `${description}: surface rest depth`).toBe(rest);
-          // Card planes are darker steps of the face in both modes (Oct 15, cards C).
-          if (rest > 0) expectBanded(reading, description, 'black');
+          // Card planes are steps of the face's own ink (Oct 15, cards C): darker in light.
+          // In dark they step lighter (Dec 14), since a darker step vanished into the
+          // near-black ground: lighter than the face and the ground, dimmer than the lit edge.
+          if (rest > 0) expectBanded(reading, description, mode === 'light' ? 'black' : 'white');
+          if (rest > 0 && mode === 'dark') {
+            for (const band of ['xNear', 'xFar', 'yNear', 'yFar'] as const) {
+              expect(
+                luminance(reading[band]),
+                `${description}: ${band} reads against the ground`,
+              ).toBeGreaterThan(luminance(reading.ground));
+              expect(
+                luminance(reading[band]),
+                `${description}: ${band} stays under the lit edge`,
+              ).toBeLessThan(luminance(reading.litEdge));
+            }
+          }
         }
       };
       const rest = await frame();

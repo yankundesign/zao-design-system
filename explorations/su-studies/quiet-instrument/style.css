@@ -19,14 +19,6 @@
 }
 
 .study[data-study='quiet-instrument']
-  [data-zao-field-frame]:not([data-zao-disabled], [data-zao-invalid], [aria-invalid='true']):is(
-    :hover,
-    :focus-within
-  ) {
-  border-color: var(--zao-color-border-strong);
-}
-
-.study[data-study='quiet-instrument']
   [data-zao-field-frame]:is([data-zao-invalid], [aria-invalid='true']) {
   border-color: var(--zao-color-border-field-invalid);
 }
@@ -111,9 +103,6 @@
     }
   }
 
-  & [data-zao-slot='viewport'] {
-    padding-inline: 0;
-  }
   & [data-zao-slot='item'] {
     padding-block: var(--zao-space-1);
   }

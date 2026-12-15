@@ -22,12 +22,12 @@ export default async function DepthPage() {
   return (
     <div className="flex flex-col gap-10">
       <header className="flex max-w-2xl flex-col gap-3">
-        <h1 className="type-title">Depth</h1>
+        <h1 className="type-display">Depth</h1>
         <p className="type-body text-muted">
           A lifted part has a face, a fixed base a rest depth behind it, and the gap between them,
           drawn as two side planes toward the shared screen axis. Hover lifts the face further;
-          press seats it onto its base. These finish tokens control paint only: native targets,
-          focus brackets, content spacing, and neighboring layout stay fixed.
+          press seats it onto its base. Depth is paint only: targets, focus brackets and layout stay
+          fixed.
         </p>
       </header>
 
@@ -42,9 +42,8 @@ export default async function DepthPage() {
           Su depth tokens
         </h2>
         <p className="max-w-2xl type-body text-muted">
-          The values below come from the published token JSON. Su uses the same construction
-          distances and axis in light and dark. Axis values are unitless: positive x points right,
-          and negative y points up.
+          Read from the published tokens. Light and dark share them. Axis values are unitless:
+          positive x points right, and negative y points up.
         </p>
         <dl className="flex flex-col">
           {tokens.map((id) => {
@@ -71,8 +70,8 @@ export default async function DepthPage() {
           Each plane is drawn in two flat bands, 叠晕: the near band beside the face and the far
           band at the base. The bands are shades of the part’s own semantic face. Light faces step
           toward black, dark faces toward white, and solid seal faces always toward black. The
-          bottom plane is only slightly darker than the side plane, so it never reads as a detached
-          shadow. Depth is drawn, never blurred.
+          bottom plane is slightly darker than the side plane, so it reads as a part, not a shadow.
+          Depth is drawn, never blurred.
         </p>
         <p className="type-body text-muted">
           One leading corner of a lifted face is faceted, 卷杀. Browsers without corner shaping keep

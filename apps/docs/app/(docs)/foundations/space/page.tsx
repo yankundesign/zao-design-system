@@ -12,12 +12,11 @@ export default function SpacePage() {
   return (
     <div className="flex flex-col gap-10">
       <header className="flex max-w-2xl flex-col gap-3">
-        <h1 className="type-title">Space</h1>
+        <h1 className="type-display">Space</h1>
         <p className="type-body text-muted">
-          ZAO&apos;s base unit is the fen, after the fen of Yingzao Fashi&apos;s cai–fen module: 1
-          fen is 4px, and spacing and sizing follow whole or half fen steps. Tailwind&apos;s spacing
-          numbers are fen, so <code className="type-code">p-3</code> is 12px. Stay on these steps;
-          anything else fails lint.
+          ZAO measures in fen, the unit of Yingzao Fashi&apos;s cai–fen module. 1 fen is 4px.
+          Spacing and sizes move in whole or half fen. Tailwind&apos;s spacing numbers are fen, so{' '}
+          <code className="type-code">p-3</code> is 12px. Stay on these steps.
         </p>
       </header>
 
@@ -49,8 +48,8 @@ export default function SpacePage() {
           Shared by every finish: small controls are {String(allTokens['size.control.sm']!.value)},
           defaults are {String(allTokens['size.control.md']!.value)}, and large controls are{' '}
           {String(allTokens['size.control.lg']!.value)}. Buttons, fields, and tabs share the default
-          through <code className="type-code">h-control</code>. Button keeps its approved line box
-          and padding. The <code className="type-code">h-8</code> spacing utility stays 8 fen.
+          through <code className="type-code">h-control</code>.{' '}
+          <code className="type-code">h-8</code> is spacing, 8 fen, not a control height.
         </p>
         <div className="flex flex-wrap items-end gap-4">
           {controls.map((id) => {

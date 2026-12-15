@@ -272,7 +272,15 @@
  * hard-stopped gradient paints the bands, and outside it two zero-blur spreads do (the near
  * band's spread over the far band's), so the planes add paint but never scrollable overflow.
  * A polygon per plane cuts the quad between the face's trailing edge and the base's. The host
- * must be positioned. */
+ * must be positioned.
+ *
+ * Where the two planes meet, the first runs square under the second, so their shared diagonal
+ * never shows the ground. A host whose face is a separate part above the planes (Button) sets
+ * two more values. --zao-plane-under runs the planes that far under the face, so the face's
+ * anti-aliased edge and a plane's never meet in the open at a fractional pixel ratio.
+ * --zao-plane-inset draws the planes from a box that far inside the native one, so the joint
+ * between the gradient and the spreads, which a fractional ratio can open by a device pixel,
+ * stays under the face however far it lifts. */
 @utility construction-planes {
   --plane-reach: calc(var(--zao-depth-rest-surface) + var(--zao-depth-lift) + 2px);
   --plane-ax: var(--zao-depth-axis-x);
@@ -282,18 +290,38 @@
   --plane-face: var(--zao-face-offset);
   --plane-mid: calc((var(--plane-base) + var(--plane-face)) / 2);
   --plane-shift: calc(var(--plane-mid) + var(--plane-reach));
+  --plane-spread: calc(var(--plane-reach) + var(--plane-inset));
+  /* How far inside the native box the planes' own box sits; 0 where the host is its own face. */
+  --plane-inset: var(--zao-plane-inset, 0px);
+  /* The native box's edges, measured from the planes' box. */
+  --plane-x0: calc(-1 * var(--plane-inset));
+  --plane-x1: calc(100% + var(--plane-inset));
+  --plane-y0: calc(-1 * var(--plane-inset));
+  --plane-y1: calc(100% + var(--plane-inset));
   /* The trailing edges: left and bottom for today's up-and-right axis. */
-  --plane-xe: calc((1 - var(--plane-ax)) / 2 * 100%);
-  --plane-ye: calc((1 - var(--plane-ay)) / 2 * 100%);
+  --plane-xe: calc((1 - var(--plane-ax)) / 2 * 100% - var(--plane-ax) * var(--plane-inset));
+  --plane-ye: calc((1 - var(--plane-ay)) / 2 * 100% - var(--plane-ay) * var(--plane-inset));
   --plane-fx: calc(var(--plane-ax) * var(--zao-face-offset));
   --plane-fy: calc(var(--plane-ay) * var(--zao-face-offset));
   --plane-bx: calc(-1 * var(--plane-ax) * var(--zao-plane-rest));
   --plane-by: calc(-1 * var(--plane-ay) * var(--zao-plane-rest));
+  /* How far the planes run under a separate face; 0 where the host is its own face. */
+  --plane-under: var(--zao-plane-under, 0px);
+  --plane-face-under: calc(var(--plane-face) + var(--plane-under));
+  /* 1 at the end of each plane where the other plane joins it, 0 at its open end. */
+  --plane-join-ye: calc((1 - var(--plane-ay)) / 2);
+  --plane-join-ys: calc((1 + var(--plane-ay)) / 2);
+  --plane-join-xs: calc((1 + var(--plane-ax)) / 2);
+  --plane-join-xe: calc((1 - var(--plane-ax)) / 2);
+  --plane-xf: calc(var(--plane-xe) + var(--plane-fx));
+  --plane-xu: calc(var(--plane-xf) + var(--plane-ax) * var(--plane-under));
+  --plane-yf: calc(var(--plane-ye) + var(--plane-fy));
+  --plane-yu: calc(var(--plane-yf) + var(--plane-ay) * var(--plane-under));
 
   &::before,
   &::after {
     position: absolute;
-    inset: 0;
+    inset: var(--plane-inset);
     z-index: -1;
     pointer-events: none;
     /* The planes follow the host's registered values; they never transition on their own. */
@@ -304,42 +332,68 @@
   &::before {
     background: linear-gradient(
       calc(90deg * var(--plane-ax)),
-      transparent var(--plane-base),
-      var(--zao-plane-x-far) var(--plane-base),
-      var(--zao-plane-x-far) var(--plane-mid),
-      var(--zao-plane-x-near) var(--plane-mid),
-      var(--zao-plane-x-near) var(--plane-face),
-      transparent var(--plane-face)
+      transparent calc(var(--plane-base) - var(--plane-inset)),
+      var(--zao-plane-x-far) calc(var(--plane-base) - var(--plane-inset)),
+      var(--zao-plane-x-far) calc(var(--plane-mid) - var(--plane-inset)),
+      var(--zao-plane-x-near) calc(var(--plane-mid) - var(--plane-inset)),
+      var(--zao-plane-x-near) calc(var(--plane-face-under) - var(--plane-inset)),
+      transparent calc(var(--plane-face-under) - var(--plane-inset))
     );
     box-shadow:
-      calc(var(--plane-ax) * var(--plane-shift)) 0 0 var(--plane-reach) var(--zao-plane-x-near),
-      0 0 0 var(--plane-reach) var(--zao-plane-x-far);
+      calc(var(--plane-ax) * var(--plane-shift)) 0 0 var(--plane-spread) var(--zao-plane-x-near),
+      0 0 0 var(--plane-spread) var(--zao-plane-x-far);
+    /* From the face's edge: under the face by --plane-under (pulled in at an open end, so
+     * nothing shows past the face's corner), square to the base's edge at the joined end, then
+     * back along the base. */
     clip-path: polygon(
-      calc(var(--plane-xe) + var(--plane-fx)) var(--plane-fy),
-      calc(var(--plane-xe) + var(--plane-fx)) calc(100% + var(--plane-fy)),
-      calc(var(--plane-xe) + var(--plane-bx)) calc(100% + var(--plane-by)),
-      calc(var(--plane-xe) + var(--plane-bx)) var(--plane-by)
+      calc(var(--plane-xf) + var(--plane-join-ys) * var(--plane-ax) * var(--plane-under))
+        calc(
+          var(--plane-y0) + var(--plane-fy) + var(--plane-join-ys) *
+            (var(--plane-by) - var(--plane-fy))
+        ),
+      var(--plane-xu)
+        calc(
+          var(--plane-y0) + var(--plane-fy) + var(--plane-join-ys) *
+            (var(--plane-by) - var(--plane-fy)) + (1 - var(--plane-join-ys)) * var(--plane-under)
+        ),
+      var(--plane-xu)
+        calc(
+          var(--plane-y1) + var(--plane-fy) + var(--plane-join-ye) *
+            (var(--plane-by) - var(--plane-fy)) - (1 - var(--plane-join-ye)) * var(--plane-under)
+        ),
+      calc(var(--plane-xf) + var(--plane-join-ye) * var(--plane-ax) * var(--plane-under))
+        calc(
+          var(--plane-y1) + var(--plane-fy) + var(--plane-join-ye) *
+            (var(--plane-by) - var(--plane-fy))
+        ),
+      calc(var(--plane-xe) + var(--plane-bx)) calc(var(--plane-y1) + var(--plane-by)),
+      calc(var(--plane-xe) + var(--plane-bx)) calc(var(--plane-y0) + var(--plane-by))
     );
   }
 
   &::after {
     background: linear-gradient(
       calc(90deg + 90deg * var(--plane-ay)),
-      transparent var(--plane-base),
-      var(--zao-plane-y-far) var(--plane-base),
-      var(--zao-plane-y-far) var(--plane-mid),
-      var(--zao-plane-y-near) var(--plane-mid),
-      var(--zao-plane-y-near) var(--plane-face),
-      transparent var(--plane-face)
+      transparent calc(var(--plane-base) - var(--plane-inset)),
+      var(--zao-plane-y-far) calc(var(--plane-base) - var(--plane-inset)),
+      var(--zao-plane-y-far) calc(var(--plane-mid) - var(--plane-inset)),
+      var(--zao-plane-y-near) calc(var(--plane-mid) - var(--plane-inset)),
+      var(--zao-plane-y-near) calc(var(--plane-face-under) - var(--plane-inset)),
+      transparent calc(var(--plane-face-under) - var(--plane-inset))
     );
     box-shadow:
-      0 calc(var(--plane-ay) * var(--plane-shift)) 0 var(--plane-reach) var(--zao-plane-y-near),
-      0 0 0 var(--plane-reach) var(--zao-plane-y-far);
+      0 calc(var(--plane-ay) * var(--plane-shift)) 0 var(--plane-spread) var(--zao-plane-y-near),
+      0 0 0 var(--plane-spread) var(--zao-plane-y-far);
+    /* This plane is painted over the first, so it keeps the true diagonal at both ends. */
     clip-path: polygon(
-      var(--plane-fx) calc(var(--plane-ye) + var(--plane-fy)),
-      calc(100% + var(--plane-fx)) calc(var(--plane-ye) + var(--plane-fy)),
-      calc(100% + var(--plane-bx)) calc(var(--plane-ye) + var(--plane-by)),
-      var(--plane-bx) calc(var(--plane-ye) + var(--plane-by))
+      calc(var(--plane-x0) + var(--plane-fx)) var(--plane-yf),
+      calc(var(--plane-x0) + var(--plane-fx) + (1 - var(--plane-join-xs)) * var(--plane-under))
+        var(--plane-yu),
+      calc(var(--plane-x1) + var(--plane-fx) - (1 - var(--plane-join-xe)) * var(--plane-under))
+        var(--plane-yu),
+      calc(var(--plane-x1) + var(--plane-fx)) var(--plane-yf),
+      calc(var(--plane-x1) + var(--plane-bx)) calc(var(--plane-ye) + var(--plane-by)),
+      calc(var(--plane-x0) + var(--plane-bx)) calc(var(--plane-ye) + var(--plane-by))
     );
   }
 
@@ -351,8 +405,18 @@
   }
 }
 
+/* How far a well has taken its value: 0 at rest, 1 when a field holds focus (Dec 14). Registered
+ * so the far wall can travel on the Seat role; it never inherits, so a well inside a well stays
+ * at its own depth. */
+@property --zao-well-seat {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
 /* A recess: stepped inner walls on the edges facing away from the viewer (top and right for
- * today's axis), drawn with hard inset steps of the contact distance. */
+ * today's axis), drawn with hard inset steps of the contact distance. The far wall ends two
+ * contact steps in at rest, and at the control rest depth when the well is seated. */
 @utility construction-well {
   --zao-well-near: light-dark(
     color-mix(in oklch, var(--zao-well-face, var(--zao-color-bg-sunken)), black 20%),
@@ -362,11 +426,15 @@
     color-mix(in oklch, var(--zao-well-face, var(--zao-color-bg-sunken)), black 10%),
     color-mix(in oklch, var(--zao-well-face, var(--zao-color-bg-sunken)), black 30%)
   );
+  --zao-well-depth: calc(
+    2 * var(--zao-depth-contact) + var(--zao-well-seat) *
+      (var(--zao-depth-rest-control) - 2 * var(--zao-depth-contact))
+  );
   --zao-well-walls:
     inset calc(-1 * var(--zao-depth-axis-x) * var(--zao-depth-contact))
       calc(-1 * var(--zao-depth-axis-y) * var(--zao-depth-contact)) 0 var(--zao-well-near),
-    inset calc(-2 * var(--zao-depth-axis-x) * var(--zao-depth-contact))
-      calc(-2 * var(--zao-depth-axis-y) * var(--zao-depth-contact)) 0 var(--zao-well-far);
+    inset calc(-1 * var(--zao-depth-axis-x) * var(--zao-well-depth))
+      calc(-1 * var(--zao-depth-axis-y) * var(--zao-well-depth)) 0 var(--zao-well-far);
   box-shadow: var(--zao-well-walls);
 
   @media (forced-colors: active) {
@@ -374,9 +442,71 @@
   }
 }
 
-/* Field value planes are recessed into the canvas. */
+/* Field value planes are recessed into the canvas. The well takes the value (Dec 14): while the
+ * field holds focus, or its popup is open, the far wall steps in to the control rest depth on
+ * the Seat role, and returns on it. Paint only: the native box, the text and its neighbors stay
+ * where they are. An invalid field's walls take the invalid edge. Disabled and read-only fields
+ * never seat. The colors keep the generated transition beside the seat. */
 @utility field-well {
   --zao-well-face: var(--zao-color-bg-canvas);
+
+  &.construction-well {
+    transition-property:
+      --zao-well-seat, color, background-color, border-color, outline-color, text-decoration-color,
+      fill, stroke;
+    transition-duration:
+      var(--zao-motion-duration-seat), var(--zao-motion-duration-fast),
+      var(--zao-motion-duration-fast), var(--zao-motion-duration-fast),
+      var(--zao-motion-duration-fast), var(--zao-motion-duration-fast),
+      var(--zao-motion-duration-fast), var(--zao-motion-duration-fast);
+    transition-timing-function:
+      var(--zao-motion-easing-seat), var(--default-transition-timing-function),
+      var(--default-transition-timing-function), var(--default-transition-timing-function),
+      var(--default-transition-timing-function), var(--default-transition-timing-function),
+      var(--default-transition-timing-function), var(--default-transition-timing-function);
+  }
+
+  &.construction-well:is(:focus, :focus-within, [data-popup-open]):not(
+      :disabled,
+      [data-disabled],
+      [data-zao-disabled],
+      [readonly],
+      [data-readonly]
+    ) {
+    --zao-well-seat: 1;
+  }
+
+  /* A dark value plane is already the darkest step, so its walls step toward white to stay
+   * visible, as the planes of a dark face do. */
+  &.construction-well {
+    --zao-well-near: light-dark(
+      color-mix(in oklch, var(--zao-well-face), black 20%),
+      color-mix(in oklch, var(--zao-well-face), white 14%)
+    );
+    --zao-well-far: light-dark(
+      color-mix(in oklch, var(--zao-well-face), black 10%),
+      color-mix(in oklch, var(--zao-well-face), white 7%)
+    );
+  }
+
+  &.construction-well:is([data-zao-invalid], [data-invalid], [aria-invalid='true']) {
+    --zao-well-near: color-mix(
+      in oklch,
+      var(--zao-color-border-field-invalid),
+      var(--zao-well-face) 50%
+    );
+    --zao-well-far: color-mix(
+      in oklch,
+      var(--zao-color-border-field-invalid),
+      var(--zao-well-face) 75%
+    );
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &.construction-well {
+      transition: none;
+    }
+  }
 }
 
 /* A floating popup: a square face resting a control depth above its base, with the planes
@@ -444,9 +574,13 @@
 /*
  * Card material (Oct 15, cards A and C). Light comes from the depth axis's side (top right), so
  * the edges facing it are lit and the edges meeting the planes are in shade: a stronger frame
- * without a heavier line all round. The planes are darker steps of the face's own ink in both
- * modes, so the face reads as the nearest, lightest surface. It replaces construction-shading on
- * the parts that carry it. Light planes keep the shared formula at the card strength (6%).
+ * without a heavier line all round. In light the planes are darker steps of the face's own ink,
+ * so the face reads as the nearest, lightest surface; they keep the shared formula at the card
+ * strength (6%). In dark (Dec 14) they step toward white from the same ink, lighter than the
+ * near-black ground and dimmer than the lit edge, so the part still reads as a volume: darker
+ * steps vanished into the ground. The side plane stays the lighter of the two and each far band
+ * the dimmer, as in construction-shading. It replaces construction-shading on the parts that
+ * carry it.
  */
 @utility card-material {
   --zao-card-edge-lit: light-dark(var(--zao-color-border-subtle), var(--zao-color-border-strong));
@@ -456,19 +590,19 @@
   border-right-color: var(--zao-card-edge-lit);
   --zao-plane-x-near: light-dark(
     color-mix(in oklch, var(--zao-construction-face), black 6%),
-    color-mix(in oklch, var(--zao-construction-face), black 30%)
+    color-mix(in oklch, var(--zao-construction-face), white 14%)
   );
   --zao-plane-x-far: light-dark(
     color-mix(in oklch, var(--zao-construction-face), black 10.5%),
-    color-mix(in oklch, var(--zao-construction-face), black 36%)
+    color-mix(in oklch, var(--zao-construction-face), white 9%)
   );
   --zao-plane-y-near: light-dark(
     color-mix(in oklch, var(--zao-construction-face), black 9%),
-    color-mix(in oklch, var(--zao-construction-face), black 34%)
+    color-mix(in oklch, var(--zao-construction-face), white 11%)
   );
   --zao-plane-y-far: light-dark(
     color-mix(in oklch, var(--zao-construction-face), black 12%),
-    color-mix(in oklch, var(--zao-construction-face), black 40%)
+    color-mix(in oklch, var(--zao-construction-face), white 7%)
   );
   --zao-construction-side: var(--zao-plane-x-near);
 
@@ -804,8 +938,21 @@
     transition: none;
   }
 
+  /* A press that asks once more stays down while its Dialog is open: the face rests on its
+   * base until the answer, then strikes or lifts. */
+  &[data-zao-confirming] [data-zao-component='button'][data-zao-variant='primary']:enabled {
+    --button-spatial-duration: var(--zao-motion-duration-seat);
+    --button-spatial-easing: var(--zao-motion-easing-seat);
+    --zao-face-offset: calc(-1 * var(--zao-plane-rest));
+    --button-face-fill: var(--button-pressed-fill);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     transition: none;
+
+    &[data-zao-confirming] [data-zao-component='button'][data-zao-variant='primary']:enabled {
+      --zao-face-offset: 0px;
+    }
   }
 }
 
@@ -903,6 +1050,12 @@
   }
 }
 
+/* The record, and the strike that makes it (Dec 14). The press is the strike: the primary
+ * face is still seated where the action row was, in its pressed fill. It closes along the row
+ * to the seal's square on Slide, uncovering the record's line as that line arrives on Reveal;
+ * then one Impress lands the glyph. A completed hold has already filled the seal, so its face
+ * only closes into it. A declined record has no seal and arrives on Reveal alone. Paint only:
+ * the record is laid out in its final place from the first frame. */
 @utility approval-gate-record {
   display: flex;
   align-items: center;
@@ -910,22 +1063,91 @@
   gap: var(--zao-space-3);
   width: 100%;
   text-align: end;
-  &[data-zao-new] {
+
+  &[data-zao-new] > [data-zao-slot='record-text'] {
     opacity: 1;
-    transition: opacity var(--zao-motion-duration-fast) var(--zao-motion-easing-standard);
+    transition: opacity var(--zao-motion-duration-reveal) var(--zao-motion-easing-reveal);
     @starting-style {
       opacity: 0;
     }
   }
-  &[data-zao-new] [data-zao-slot='impression'] {
+
+  /* A record that arrived with nothing to strike from keeps the plain impression. */
+  &[data-zao-new]:not([data-zao-strike]) [data-zao-slot='impression'] {
     opacity: 1;
     transition: opacity var(--zao-motion-duration-impress) var(--zao-motion-easing-impress);
     @starting-style {
       opacity: 0;
     }
   }
+
+  & .approval-gate-strike {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    /* A pressed face becomes the seal's square, so the square is not drawn ahead of it. A held
+     * one closes into the seal its hold already filled. */
+    &[data-zao-strike='press'] [data-zao-slot='impression'] {
+      background: transparent;
+    }
+
+    &[data-zao-strike] .approval-gate-strike {
+      display: block;
+      position: absolute;
+      inset-block: 0;
+      inset-inline: 0;
+      overflow: hidden;
+      background: var(--zao-color-accent-solid);
+      translate: 0 0;
+      transition-property: inset-inline-start, inset-inline-end, translate, background-color;
+      transition-duration: var(--zao-motion-duration-slide);
+      transition-timing-function: var(--zao-motion-easing-slide);
+      @supports (corner-shape: bevel) {
+        border-top-right-radius: var(--zao-radius-facet);
+        corner-shape: bevel;
+      }
+      /* Where the seated face was: its own box, a control rest depth back along the axis. */
+      @starting-style {
+        inset-inline-start: calc(100% - var(--zao-gate-strike-span));
+        inset-inline-end: var(--zao-gate-strike-trail);
+        background: var(--zao-color-accent-solid-hover);
+        translate: calc(-1 * var(--zao-depth-axis-x) * var(--zao-depth-rest-control))
+          calc(-1 * var(--zao-depth-axis-y) * var(--zao-depth-rest-control));
+      }
+    }
+
+    /* The action's name leaves with the face that carried it. */
+    &[data-zao-strike] .approval-gate-strike > span {
+      display: flex;
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      align-items: center;
+      justify-content: center;
+      inline-size: var(--zao-gate-strike-width);
+      color: var(--zao-color-fg-on-accent);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity var(--zao-motion-duration-slide) var(--zao-motion-easing-slide);
+      @starting-style {
+        opacity: 1;
+      }
+    }
+
+    /* One Impress, once the face has closed. */
+    &[data-zao-strike='press'] [data-zao-slot='impression'] > span:last-child {
+      opacity: 1;
+      transition: opacity var(--zao-motion-duration-impress) var(--zao-motion-easing-impress)
+        var(--zao-motion-duration-slide);
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    &[data-zao-new],
+    &[data-zao-new] > [data-zao-slot='record-text'],
     &[data-zao-new] [data-zao-slot='impression'] {
       transition: none;
     }
@@ -940,6 +1162,7 @@
 
 @utility approval-gate-impression {
   display: grid;
+  position: relative;
   flex: none;
   place-items: center;
   width: var(--zao-size-control-md);
@@ -955,7 +1178,7 @@
     border-top-right-radius: var(--zao-radius-facet);
     corner-shape: bevel;
   }
-  & > span {
+  & > span:not(.approval-gate-strike) {
     color: var(--zao-color-bg-surface);
     transform: translateY(calc(var(--zao-size-control-md) * 0.02));
   }
@@ -963,7 +1186,7 @@
     forced-color-adjust: none;
     color: Canvas;
     background: CanvasText;
-    & > span {
+    & > span:not(.approval-gate-strike) {
       color: Canvas;
     }
   }
@@ -1182,19 +1405,84 @@
   }
 }
 
-/* D7, option B: Card's stationary frame appears complete without a reveal. */
+/* Drawn, then built (Dec 14, replacing D7's instant entry). The frame appears at once at its
+ * final size as its construction drawing: an ink hairline around an open face, flat on its base,
+ * with the content readable and focus already inside. Then the face fills on Reveal and the
+ * planes extrude on Lift, on Card's drawing → built timing. Nothing translates or scales. Two
+ * animations with a backwards fill hold the drawing through their delays, so no script and no
+ * state can strand it; closing cancels them and stays instant. Reduced motion and forced colors
+ * keep the complete frame from the first frame. */
 @utility dialog-construction {
   &[data-zao-slot='popup'] {
     border-width: var(--zao-stroke-hairline);
-    /* Dialog stays instant (V8): even the load-path dip seats without travel. */
+    /* The load-path dip still seats without travel. */
     transition: none;
+    animation:
+      zao-dialog-face var(--zao-motion-duration-reveal) var(--zao-motion-easing-reveal)
+        var(--zao-motion-duration-reveal-exit) backwards,
+      zao-dialog-planes var(--zao-motion-duration-lift) var(--zao-motion-easing-lift)
+        calc(var(--zao-motion-duration-reveal-exit) + var(--zao-motion-duration-reveal) / 2)
+        backwards;
+    /* In dark the planes step toward white from the face's own ink, lighter than the veiled
+     * ground, as Card's do (card-material). Light keeps the shared shade. */
+    --zao-plane-x-near: light-dark(
+      color-mix(in oklch, var(--zao-construction-face), black var(--zao-plane-strength)),
+      color-mix(in oklch, var(--zao-construction-face), white 14%)
+    );
+    --zao-plane-x-far: light-dark(
+      color-mix(
+        in oklch,
+        var(--zao-construction-face),
+        black calc(var(--zao-plane-strength) * 1.75)
+      ),
+      color-mix(in oklch, var(--zao-construction-face), white 9%)
+    );
+    --zao-plane-y-near: light-dark(
+      color-mix(
+        in oklch,
+        var(--zao-construction-face),
+        black calc(var(--zao-plane-strength) * 1.5)
+      ),
+      color-mix(in oklch, var(--zao-construction-face), white 11%)
+    );
+    --zao-plane-y-far: light-dark(
+      color-mix(in oklch, var(--zao-construction-face), black calc(var(--zao-plane-strength) * 2)),
+      color-mix(in oklch, var(--zao-construction-face), white 7%)
+    );
+    --zao-construction-side: var(--zao-plane-x-near);
+  }
+  &[data-zao-slot='popup']:is([data-ending-style], [data-closed]) {
+    animation: none;
   }
   opacity: 1;
   transform: none;
   transition: none;
-  animation: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-zao-slot='popup'] {
+      animation: none;
+    }
+  }
+  @media (forced-colors: active) {
+    &[data-zao-slot='popup'] {
+      animation: none;
+    }
+  }
+}
+
+@keyframes zao-dialog-face {
+  from {
+    border-color: var(--zao-color-fg-default);
+    background-color: transparent;
+  }
+}
+
+@keyframes zao-dialog-planes {
+  from {
+    --zao-plane-rest: 0px;
+  }
 }
 
 /* The approved semantic canvas veil sets the page back without tinting the face. */
@@ -1247,7 +1535,8 @@
   appearance: none;
   display: grid;
   place-content: center;
-  border: 1px solid var(--zao-color-border-default);
+  /* An unchecked box is known by its boundary alone, so it takes the 3:1 field edge. */
+  border: 1px solid var(--zao-color-border-field);
   border-radius: var(--zao-radius-none);
   background-color: var(--zao-color-bg-surface);
   color: var(--zao-color-bg-canvas);
@@ -1372,8 +1661,9 @@
 }
 
 @utility button-loading-indicator {
+  --loading-pitch: var(--zao-space-0-5);
   --loading-tick-rule:
-    0 var(--zao-stroke-hairline), transparent var(--zao-stroke-hairline) var(--zao-space-0-5);
+    0 var(--zao-stroke-hairline), transparent var(--zao-stroke-hairline) var(--loading-pitch);
   --loading-ink: currentColor;
   display: inline-block;
   position: relative;
@@ -1427,6 +1717,39 @@
     & .button-loading-ticks,
     & .button-loading-lit {
       forced-color-adjust: none;
+    }
+  }
+}
+
+/* A Button with no icon keeps its label while it works (Dec 14). The same eight ticks stand a
+ * fen apart as one row on the lower edge of the seated face, like the graduations of a rule,
+ * and fill a tick per step. The row is centered on the face and set on whole pixels, so every
+ * tick stays one crisp hairline. Paint only: the label and the face's size do not change. */
+@utility button-loading-row {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  & > .button-loading-indicator {
+    --loading-pitch: var(--zao-space-1);
+    --loading-row-span: calc(7 * var(--loading-pitch) + var(--zao-stroke-hairline));
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+
+  & > .button-loading-indicator > .button-loading-ticks {
+    inset-block-start: auto;
+    inset-block-end: var(--zao-space-0-5);
+    inset-inline-start: calc(50% - var(--loading-row-span) / 2);
+    inset-inline-start: round(calc(50% - var(--loading-row-span) / 2), 1px);
+    inline-size: calc(8 * var(--loading-pitch));
+    block-size: var(--zao-space-0-5);
+  }
+
+  @media (forced-colors: active) {
+    & > .button-loading-indicator {
+      --loading-ink: ButtonText;
     }
   }
 }
@@ -1510,6 +1833,13 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
+    /* The face is a part of its own above the planes: they run a hairline under it, and not
+     * at all once it is seated on the base. */
+    --zao-plane-under: min(
+      var(--zao-stroke-hairline),
+      calc(var(--zao-face-offset) + var(--zao-plane-rest))
+    );
+    --zao-plane-inset: calc(var(--zao-depth-lift) + var(--zao-stroke-hairline));
   }
 
   & > [data-zao-slot='face'] {
@@ -1603,6 +1933,16 @@
     --zao-plane-rest: var(--zao-depth-rest-control);
   }
 
+  /* Pending work (Dec 14): the press that started it stays down. The face rests on its base in
+   * the pressed fill until the host answers; the result beat, or the lift, follows from there.
+   * A loading Button is unavailable but not :disabled, so it keeps its ink and its focus. */
+  &[data-zao-loading]:not(:disabled) {
+    --button-spatial-duration: var(--zao-motion-duration-seat);
+    --button-spatial-easing: var(--zao-motion-easing-seat);
+    --zao-face-offset: calc(-1 * var(--zao-plane-rest));
+    --button-face-fill: var(--button-pressed-fill);
+  }
+
   @media (hover: none), (pointer: coarse) {
     &[data-zao-variant='quiet']:enabled:not([data-disabled]):active {
       --zao-plane-rest: var(--zao-depth-rest-control);
@@ -1618,7 +1958,8 @@
     &:enabled:not([data-disabled]):active,
     &:enabled:not([data-disabled]):active:hover,
     &:enabled:not([data-disabled])[data-zao-pressed],
-    &:enabled:not([data-disabled])[data-zao-result] {
+    &:enabled:not([data-disabled])[data-zao-result],
+    &[data-zao-loading]:not(:disabled) {
       --zao-face-offset: 0px;
     }
 

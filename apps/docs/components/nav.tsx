@@ -1,22 +1,87 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import { docsSections } from '@/lib/docs-sections';
 import { NavSectionFigure } from './nav-section-figure';
 
 const sections = docsSections;
 
-function NavItemLink({ href, label, current }: { href: string; label: string; current: boolean }) {
+interface NetworkInformation extends EventTarget {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+
+const connection = () =>
+  (navigator as Navigator & { connection?: NetworkInformation }).connection ?? null;
+
+function subscribeToConnection(callback: () => void) {
+  const network = connection();
+  network?.addEventListener('change', callback);
+  return () => network?.removeEventListener('change', callback);
+}
+
+/** The reader asked for less data, or the browser reports a 2G or 3G connection. */
+const isConstrained = () => {
+  const network = connection();
+  return network?.saveData === true || /(^|-)2g$|^3g$/.test(network?.effectiveType ?? '');
+};
+
+/**
+ * Next fetches a linked page once its link is in view, so a switch never waits. With every nav
+ * link in view that is about 350 KB and 90 requests behind each page view. A reader who asked for
+ * less data, or is on a 2G or 3G connection, gets a page only when they point at, focus or press
+ * its link: this returns the fetch for those readers, and nothing for everyone else.
+ */
+function useIntentPrefetch() {
+  const router = useRouter();
+  const constrained = useSyncExternalStore(subscribeToConnection, isConstrained, () => false);
+  return constrained ? (href: string) => router.prefetch(href) : undefined;
+}
+
+/** The header's link home, fetched ahead with the same care as the nav's links. */
+export function HomeLink({ className, children }: { className?: string; children: ReactNode }) {
+  const onIntent = useIntentPrefetch();
+  return (
+    <Link
+      href="/"
+      className={className}
+      prefetch={onIntent ? false : undefined}
+      onPointerEnter={onIntent && (() => onIntent('/'))}
+      onFocus={onIntent && (() => onIntent('/'))}
+      onPointerDown={onIntent && (() => onIntent('/'))}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function NavItemLink({
+  href,
+  label,
+  current,
+  onIntent,
+}: {
+  href: string;
+  label: string;
+  current: boolean;
+  /** Set when pages are fetched on intent rather than as soon as their link is in view. */
+  onIntent?: (href: string) => void;
+}) {
   const [pressedPointer, setPressedPointer] = useState<number | null>(null);
 
   return (
     <Link
       href={href}
+      prefetch={onIntent ? false : undefined}
       aria-current={current ? 'page' : undefined}
       data-pressed={pressedPointer !== null ? '' : undefined}
+      onPointerEnter={onIntent && (() => onIntent(href))}
+      onFocus={onIntent && (() => onIntent(href))}
       onPointerDown={(event) => {
+        onIntent?.(href);
         if (event.isPrimary && event.button === 0 && event.pointerType === 'touch') {
           setPressedPointer(event.pointerId);
         }
@@ -45,6 +110,7 @@ function NavItemLink({ href, label, current }: { href: string; label: string; cu
  */
 export function Nav() {
   const pathname = usePathname();
+  const onIntent = useIntentPrefetch();
   const currentSection = sections.find((section) =>
     section.links.some((link) => link.href === pathname),
   );
@@ -64,7 +130,13 @@ export function Nav() {
         {section.links.map((link) => {
           const current = pathname === link.href;
           return (
-            <NavItemLink key={link.href} href={link.href} label={link.label} current={current} />
+            <NavItemLink
+              key={link.href}
+              href={link.href}
+              label={link.label}
+              current={current}
+              onIntent={onIntent}
+            />
           );
         })}
       </div>

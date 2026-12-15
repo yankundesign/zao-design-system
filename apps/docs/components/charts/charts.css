@@ -9,6 +9,10 @@
 .chart-plot svg {
   display: block;
   overflow: visible;
+  /* A plot is drawn in screen coordinates from its left edge. In a right-to-left page its
+   * text keeps left-to-right anchoring, so a label anchored to an edge never flips out of
+   * the plot. */
+  direction: ltr;
 }
 
 .chart-structure {
@@ -104,15 +108,18 @@
 
 /*
  * Bar's prism form (charts wave 2, P2-P3): a resting face is an open outline; a bar in full
- * shows its planes stepping toward the canvas in flat tones. Never a gradient, blur or shadow.
- * Forced colors outline the planes instead.
+ * shows its two planes in flat tones between the ink face and the ground. Never a gradient,
+ * blur or shadow. As on a component, both planes face away from the light and the end plane
+ * (the foot, with Su's axis) is the darker of the two. The dashed average crosses the side
+ * plane in muted ink, so that plane never takes the muted tone. Forced colors outline the
+ * planes instead.
  */
-.chart-prism-plane-top {
+.chart-prism-plane-side {
   fill: var(--zao-color-border-strong);
 }
 
-.chart-prism-plane-side {
-  fill: var(--zao-color-fg-muted);
+.chart-prism-plane-end {
+  fill: light-dark(var(--zao-color-fg-muted), var(--zao-color-border-default));
 }
 
 .chart-prism-edges {
@@ -122,7 +129,7 @@
 }
 
 @media (forced-colors: active) {
-  .chart-prism-plane-top,
+  .chart-prism-plane-end,
   .chart-prism-plane-side {
     fill: Canvas;
   }

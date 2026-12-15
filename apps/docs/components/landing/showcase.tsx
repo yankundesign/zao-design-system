@@ -235,8 +235,8 @@ export function ShowcaseWindow({
     }
     reply(
       waiting.length > 0
-        ? `This preview answers from local sample data. Ask me to approve the ${waiting.length} requests that need review.`
-        : 'This preview answers from local sample data. Every request is Ready or running, except Archive export, which is blocked.',
+        ? `I answer from sample data. Ask me to approve the ${waiting.length} requests that need review.`
+        : 'I answer from sample data. Every request is Ready or running, except Archive export, which is blocked.',
       request,
     );
   }

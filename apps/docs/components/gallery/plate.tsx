@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Refresh } from 'iconoir-react';
 import { IconButton } from '@zao/react';
+import { PlateArmed } from './plates';
 import type { PlateDefinition } from './plates';
 
 declare global {
@@ -21,13 +22,20 @@ export function Plate({
   number,
   recording = false,
   bare = false,
+  caption = 'full',
 }: {
   plate: PlateDefinition;
   number: string;
   recording?: boolean;
   bare?: boolean;
+  /**
+   * `note` shows only the note under the plate, where the plate's head already prints the
+   * number and name; the caption keeps them for assistive technology.
+   */
+  caption?: 'full' | 'note';
 }) {
   const [run, setRun] = useState(0);
+  const [armed, setArmed] = useState(recording || !plate.replayOnView);
   const stage = useRef<HTMLDivElement>(null);
   const Demo = plate.Demo;
 
@@ -39,7 +47,8 @@ export function Plate({
     };
   }, [recording]);
 
-  // An arrival seen off screen is no arrival: play it again when the plate first comes into view.
+  // An arrival seen off screen is no arrival: its timeline waits, and the plate plays it from the
+  // start when it first comes into view.
   useEffect(() => {
     const element = stage.current;
     if (recording || !plate.replayOnView || !element) return;
@@ -47,6 +56,7 @@ export function Plate({
       ([entry]) => {
         if (!entry?.isIntersecting) return;
         observer.disconnect();
+        setArmed(true);
         setRun((value) => value + 1);
       },
       { threshold: 0.6 },
@@ -67,7 +77,9 @@ export function Plate({
           </div>
         )}
         <div className="gallery-plate-body" data-align={plate.align ?? 'center'}>
-          <Demo key={run} />
+          <PlateArmed.Provider value={armed}>
+            <Demo key={run} />
+          </PlateArmed.Provider>
         </div>
         {recording ? null : (
           <IconButton
@@ -76,13 +88,16 @@ export function Plate({
             variant="quiet"
             icon={Refresh}
             aria-label={`Replay ${plate.name}`}
-            onClick={() => setRun((value) => value + 1)}
+            onClick={() => {
+              setArmed(true);
+              setRun((value) => value + 1);
+            }}
           />
         )}
       </div>
       {recording ? null : (
         <figcaption className="gallery-note">
-          <span className="type-label font-medium">
+          <span className={caption === 'note' ? 'sr-only' : 'type-label font-medium'}>
             <span className="font-mono text-muted">{number}</span> {plate.name}
           </span>
           <span className="type-caption text-muted">{plate.note}</span>

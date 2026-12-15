@@ -326,17 +326,30 @@ test.describe('the character field', () => {
           events: style.pointerEvents,
         };
       });
-  const painted = (page: Page) =>
-    expect
+  // The tile is declared on the grounds themselves, never on the landing root, where it would be
+  // inherited by every element of the page.
+  const painted = async (page: Page) => {
+    await expect
       .poll(() =>
-        page
-          .locator('[data-landing]')
-          .evaluate((root) => root.style.getPropertyValue('--landing-field')),
+        page.evaluate(() =>
+          document.adoptedStyleSheets
+            .flatMap((sheet) => Array.from(sheet.cssRules))
+            .map((rule) =>
+              rule instanceof CSSStyleRule ? rule.style.getPropertyValue('--landing-field') : '',
+            )
+            .join(''),
+        ),
       )
       .toMatch(/^url\("blob:/);
+    expect(
+      await page
+        .locator('[data-landing]')
+        .evaluate((root) => root.style.getPropertyValue('--landing-field')),
+    ).toBe('');
+  };
 
   test('grounds the drawing, its copies and the transcript in the mode’s ink', async ({ page }) => {
-    // Oct 16: one tile, painted once on the landing root and used as a mask.
+    // Oct 16: one tile, painted once and used as a mask.
     await page.setViewportSize({ width: 1440, height: 900 });
     // Each pass opens a fresh sequence, which rests on Parts, where the copies are drawn.
     await page.addInitScript(() => window.sessionStorage.removeItem('zao-landing-sequence'));
@@ -631,7 +644,7 @@ test('the room shows thirteen live plates, a part beside a chart', async ({ page
     'bar',
     'approval-gate',
   ]);
-  // Every part stays on its plate, charts included, two to a row.
+  // Every part stays on its plate, charts included.
   const spills = await room.locator('.gallery-plate').evaluateAll((plates) =>
     plates.flatMap((plate) => {
       const stage = plate.querySelector('.gallery-stage')!.getBoundingClientRect();
@@ -654,6 +667,55 @@ test('the room shows thirteen live plates, a part beside a chart', async ({ page
   const checked = await toggle.getAttribute('aria-checked');
   await toggle.click();
   await expect(toggle).not.toHaveAttribute('aria-checked', checked ?? '');
+});
+
+test('at 1440px the room is three to a row and closes with no empty cell', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const room = page.locator('[data-landing-section="room"]');
+  const wall = await room.locator('.gallery-wall').evaluate((list) => {
+    const edge = list.getBoundingClientRect();
+    return {
+      width: edge.width,
+      gap: parseFloat(getComputedStyle(list).columnGap),
+      cells: [...list.children].map((item) => {
+        const box = item.getBoundingClientRect();
+        const stage = item.querySelector('.gallery-stage')!.getBoundingClientRect();
+        return {
+          plate: item.querySelector('.gallery-plate')!.getAttribute('data-plate'),
+          top: Math.round(box.top - edge.top),
+          width: box.width,
+          stage: stage.height,
+        };
+      }),
+    };
+  });
+  // Dec 14: the two charts read along a long axis take two cells; every other plate takes one.
+  const cell = (wall.width - 2 * wall.gap) / 3;
+  for (const { plate, width } of wall.cells) {
+    const span = plate === 'line' || plate === 'histogram' ? 2 : 1;
+    expect(width, plate ?? '').toBeCloseTo(cell * span + wall.gap * (span - 1), 0);
+  }
+  // Five full rows: each row's plates and gaps add up to the wall.
+  const rows = new Map<number, number[]>();
+  for (const { top, width } of wall.cells) rows.set(top, [...(rows.get(top) ?? []), width]);
+  expect(rows.size).toBe(5);
+  for (const widths of rows.values()) {
+    const filled = widths.reduce((sum, width) => sum + width, 0) + wall.gap * (widths.length - 1);
+    expect(filled).toBeCloseTo(wall.width, 0);
+  }
+  // One fixed stage height, so an arriving part never moves the page.
+  expect(new Set(wall.cells.map(({ stage }) => stage)).size).toBe(1);
+  // The plate's head prints the number and name; the caption shows the note and keeps the name
+  // for assistive technology.
+  const caption = room.locator('[data-plate="button"] figcaption');
+  await expect(caption).toContainText('Button');
+  expect(
+    await caption.evaluate((element) => {
+      const name = element.querySelector('.sr-only');
+      return name ? name.getBoundingClientRect().width : -1;
+    }),
+  ).toBeLessThanOrEqual(1);
 });
 
 for (const width of [1280, 390, 320]) {

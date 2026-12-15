@@ -130,6 +130,88 @@ for (const finish of [
   });
 }
 
+for (const mode of ['light', 'dark'] as const) {
+  test(`su ${mode}: the off housing draws the field edge, apart from on, disabled and read-only`, async ({
+    page,
+  }) => {
+    const form = await openSwitch(page, 'su', mode);
+    const email = form.getByRole('switch', { name: 'Email updates' });
+    const alerts = form.getByRole('switch', { name: 'Activity alerts' });
+    const locked = form.getByRole('switch', { name: 'Locked setting' });
+    await expect(email).toBeChecked();
+    await expect(alerts).not.toBeChecked();
+    await expect(locked).toBeDisabled();
+    const read = (element: Locator) =>
+      element.evaluate((node) => {
+        const style = getComputedStyle(node);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext('2d', { willReadFrequently: true })!;
+        const pixel = (color: string) => {
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+          return [...context.getImageData(0, 0, 1, 1).data];
+        };
+        const token = (name: string) => {
+          const sample = document.createElement('span');
+          sample.style.color = `var(${name})`;
+          node.append(sample);
+          const color = getComputedStyle(sample).color;
+          sample.remove();
+          return pixel(color);
+        };
+        return {
+          edge: pixel(style.borderTopColor),
+          fill: pixel(style.backgroundColor),
+          field: token('--zao-color-border-field'),
+          standard: token('--zao-color-border-default'),
+          subtle: token('--zao-color-border-subtle'),
+          accent: token('--zao-color-accent-border'),
+          canvas: token('--zao-color-bg-canvas'),
+          surface: token('--zao-color-bg-surface'),
+          width: style.borderTopWidth,
+        };
+      });
+    const contrast = (first: number[], second: number[]) => {
+      const luminance = (color: number[]) =>
+        color.slice(0, 3).reduce((sum, channel, index) => {
+          const value = channel / 255;
+          const linear = value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          return sum + linear * [0.2126, 0.7152, 0.0722][index]!;
+        }, 0);
+      const [lower, upper] = [luminance(first), luminance(second)].sort((a, b) => a - b);
+      return (upper! + 0.05) / (lower! + 0.05);
+    };
+    const off = await read(alerts);
+    const on = await read(email);
+    const disabledOn = await read(locked);
+    // Dec 14: off is known by its boundary as well as its face position.
+    expect(off.edge).toEqual(off.field);
+    expect(off.edge).not.toEqual(off.standard);
+    expect(off.width).toBe('1px');
+    for (const backing of [off.canvas, off.surface]) {
+      expect(contrast(off.edge, backing)).toBeGreaterThanOrEqual(3);
+    }
+    expect(on.edge).toEqual(on.accent);
+    // Disabled keeps the quiet edge, so enabled-off and disabled-on differ by their boundary
+    // and not only by where the face rests.
+    expect(disabledOn.edge).toEqual(disabledOn.subtle);
+    expect(contrast(off.edge, disabledOn.edge)).toBeGreaterThanOrEqual(2);
+    // Read-only keeps the enabled boundary: the value is live, only the control is fixed.
+    await alerts.evaluate((node) => node.setAttribute('data-readonly', ''));
+    try {
+      expect((await read(alerts)).edge).toEqual(off.field);
+    } finally {
+      await alerts.evaluate((node) => node.removeAttribute('data-readonly'));
+    }
+    // The boundary is paint: the housing keeps its approved size.
+    const housing = await bounds(alerts);
+    expect(housing.width).toBe(40);
+    expect(housing.height).toBe(24);
+  });
+}
+
 test('keyboard press seats only the face, retains the outside focus outline, and clears on blur', async ({
   page,
 }) => {

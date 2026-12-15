@@ -33,12 +33,12 @@ export default async function MotionPage() {
   return (
     <div className="flex min-w-0 flex-col gap-10">
       <header className="flex max-w-2xl flex-col gap-3">
-        <h1 className="type-title">Motion</h1>
+        <h1 className="type-display">Motion</h1>
         <p className="type-body text-muted">
           ZAO’s motion is derived, not picked. Curves come from the Song roof-fold rule, 举折;
-          durations come from the eight timber grades, 材分八等. Lift, seat, slide and reveal are
-          roles that point at them. Plan arrival follows Reveal; Hold and Impress land in discrete
-          bands. Only paint moves: targets, focus brackets and neighboring layout stay fixed.
+          durations come from the eight timber grades, 材分八等. Components read six roles: Lift,
+          Seat, Slide, Reveal, Hold and Impress. Only paint moves; targets, focus brackets and
+          layout stay fixed.
         </p>
       </header>
       <section className="flex flex-col gap-4" aria-labelledby="fold-heading">
@@ -74,7 +74,7 @@ export default async function MotionPage() {
           <p className="type-body text-muted">
             Each part has a timber grade. Its duration is the grade’s 材 height times one unit, so
             heavier parts arrive later. Press is the exception: every face seats at the fast
-            duration, because press is shorter than release.
+            duration, so a press feels shorter than its release.
           </p>
         </div>
         <GradeLadder />

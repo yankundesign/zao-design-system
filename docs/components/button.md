@@ -90,8 +90,8 @@ The native `<button>` carries `data-zao-component="button"`. It owns activation,
 | `button-label`                  | Children within that group. Plain children otherwise sit directly in `face`.                                                                |
 | `leading-icon`, `trailing-icon` | Decorative icon carriers, mounted when the corresponding prop is supplied.                                                                  |
 | `trailing-action`               | Decorative indicator pinned to the logical end. It does not create another action or target.                                                |
-| `spinner`                       | One decorative pending mark, present while loading: eight hairline ticks that fill a tick per step (Nov 14, S1 A).                          |
-| `loading-overlay`               | Centered pending indicator when no icon carrier exists; overlays the retained label.                                                        |
+| `spinner`                       | One decorative pending mark, present while loading: eight hairline ticks that fill a tick per step (Nov 14, S1 A; placement Dec 14).        |
+| `loading-overlay`               | With no icon carrier, the ticks as one row a fen apart on the face's lower edge; the label stays visible (Dec 14).                          |
 | `result`                        | Decorative outcome over the retained action for one Hold beat (CR1); hidden from assistive technology, which hears the polite announcement. |
 | `loading-announcement`          | Visually hidden sibling after the native button, mounted whenever `loading` is defined, including `false`.                                  |
 
@@ -155,7 +155,7 @@ The public type omits `render`, `nativeButton`, `focusableWhenDisabled`, and `st
 
 Native/Base UI behavior owns pointer clicks and Enter/Space activation. Button's held-input flags provide visual poses only. Preventing the supplied key/pointer-down event prevents that held pose. Key release, blur/window blur, pointer release/cancellation/lost capture/leave, or movement outside the native target clears it; becoming unavailable clears it too. Touch/nonmouse primary input receives held feedback without waiting for a browser's deferred `:active` state.
 
-Loading replaces one visual in this order: leading icon, trailing icon, trailing action, then a centered label overlay. Other icons remain present. The retained label keeps the accessible name and, with stable content, width. The host owns pending state, the actual action, completion/error messages, and retry; Button does not supply an error lifecycle.
+Loading replaces one visual in this order: leading icon, trailing icon, then trailing action. Other icons remain present. A Button with none of them keeps its label and draws the eight ticks as one hairline row, a fen apart, centered on the lower edge of its face (Dec 14; reopens S1's placement). While loading, the face rests on its base in the pressed fill: the press that started the work stays down until the host answers, then the result beat or the lift follows from there. The label keeps the accessible name and the width never changes. The host owns pending state, the actual action, completion/error messages, and retry; Button does not supply an error lifecycle.
 
 ```tsx
 import { Button } from '@zao/react';
@@ -183,14 +183,14 @@ Lift aliases grade 7: the structural grade height is 5.25 and Su's grade unit is
 
 The registered face-offset transition can reverse from its current pose. The side planes follow that same value without an independent animation; labels and icons stay on the face. Native geometry, neighboring layout, and the focus target remain fixed.
 
-Reduced motion removes spatial travel and transitions, including bracket travel, and shows a static pending indicator. Immediate semantic fill provides hover/press feedback; primary hover mixes its two solid fills while press uses solid-hover. Forced colors remove plane paint and face transforms. Unsupported bevel keeps the square face.
+Reduced motion removes spatial travel and transitions, including bracket travel, and shows a static pending indicator: every tick lit, and the pressed fill without the seat. Forced colors draw the row in `ButtonText`. Immediate semantic fill provides hover/press feedback; primary hover mixes its two solid fills while press uses solid-hover. Forced colors remove plane paint and face transforms. Unsupported bevel keeps the square face.
 
 Sources: [motion rules and inventory](../motion.md), [grade tokens](../../packages/tokens/src/base/grade.tokens.json), [motion generator configuration](../../packages/tokens/motion.config.ts), and [shared utilities](../../packages/react/src/styles/theme.css).
 
 ## Accessibility
 
 - Native button semantics provide activation and form behavior. The host must supply a meaningful accessible name; neither the type nor runtime enforces nonempty children. Prefer visible action text, and use IconButton's required label/tooltip for icon-only actions.
-- Face and side have no independent hit target. Side paint, icons, and the spinner are decorative. The label overlay uses opacity, not `aria-hidden`, so pending work keeps the name.
+- Face and side have no independent hit target. Side paint, icons, and the spinner are decorative. The label is never hidden, so pending work keeps the name on screen and in the accessibility tree.
 - Ordinary disabled uses native disabled semantics. Loading without explicit disabled instead uses Base UI's focusable-disabled path (`aria-disabled`, `data-disabled`, and `aria-busy`) and suppresses repeat activation. Tab can leave it; explicit disabled wins when both are true.
 - The mounted loading sibling is polite and atomic, with `role="status"` only while loading. Supply the controlled loading prop from the initial render. The host announces the outcome rather than leaving pending text as completion feedback.
 - Focus brackets stay outside and registered to the native target; they approach once and then hold. Forced colors hide the brackets and restore a solid CanvasText outline. Both seals retain ink focus.

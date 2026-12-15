@@ -175,9 +175,7 @@ export function ButtonSpecimen() {
           </Button>
         </div>
         <p className="type-caption text-muted" role="status" aria-live="polite">
-          {demoState === 'complete'
-            ? 'Saved draft in the demo.'
-            : 'This local demo does not save data.'}
+          {demoState === 'complete' ? 'Saved draft.' : 'Nothing here is saved.'}
         </p>
       </form>
     </div>

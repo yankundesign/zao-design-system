@@ -141,7 +141,6 @@ export function Combobox({
           className={[
             'construction-well field-well flex w-full items-center rounded-control border bg-canvas transition-colors duration-fast data-disabled:bg-field-disabled',
             invalid ? 'border-field-invalid' : 'border-field',
-            !invalid && !disabled ? 'hover:border-strong' : null,
             heightClasses[size],
           ]
             .filter(Boolean)
@@ -153,7 +152,8 @@ export function Combobox({
             aria-describedby={describedBy || undefined}
             aria-invalid={invalid || undefined}
             placeholder={placeholder}
-            className="h-full min-w-0 flex-1 bg-canvas px-2 type-body text-default outline-focus placeholder:text-muted disabled:cursor-not-allowed disabled:bg-field-disabled disabled:text-disabled"
+            // The group owns the value plane and its well; an opaque input would cover the wall.
+            className="h-full min-w-0 flex-1 bg-transparent px-2 type-body text-default outline-focus placeholder:text-muted disabled:cursor-not-allowed disabled:text-disabled"
           />
           <span data-zao-slot="clear-space" className="inline-flex h-full w-7 shrink-0">
             <BaseCombobox.Clear
@@ -201,11 +201,10 @@ export function Combobox({
                 className="overflow-y-auto p-1"
                 style={{ maxHeight: 'calc(var(--available-height) - var(--zao-space-0-5))' }}
               >
-                <BaseCombobox.Empty
-                  data-zao-slot="empty"
-                  className="px-2 py-1 type-caption text-muted"
-                >
-                  No matches found.
+                {/* Base UI keeps this slot mounted for its live region. Padding belongs to the
+                    message, so a list with matches starts and ends a fen from the frame. */}
+                <BaseCombobox.Empty data-zao-slot="empty" className="type-caption text-muted">
+                  <span className="block px-2 py-1">No matches found.</span>
                 </BaseCombobox.Empty>
                 <BaseCombobox.List data-zao-slot="list" aria-label={label}>
                   {(option: ComboboxOption) => (

@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Github } from 'iconoir-react';
 import type { ReactNode } from 'react';
 import { FinishSwitcher } from '@/components/finish-switcher';
+import { HomeLink } from '@/components/nav';
 import { finishInitScript } from '@/lib/finish-script';
 import './globals.css';
 
 export const metadata: Metadata = {
+  // Share images (app/opengraph-image.png, drawn by scripts/share-image.ts) need absolute URLs.
+  metadataBase: new URL('https://zaoui.dev'),
   title: { default: 'ZAO', template: '%s · ZAO' },
   description:
-    'ZAO is the foundation for how we build. Inspired by the principles of Yingzao Fashi, it defines the shared materials, patterns, and rules that help teams construct consistent digital experiences.',
+    'ZAO is a design system for people and agents: tokens, components and charts built from shared parts, with a reason for every rule.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -20,12 +22,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="flex min-h-dvh flex-col bg-canvas text-default">
         <header className="sticky top-0 z-10 border-b border-subtle bg-canvas">
-          <div className="docs-shell flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-8">
-            <Link href="/" className="flex items-baseline gap-2 md:ml-3">
+          <div className="docs-shell flex w-full items-center justify-between gap-2 px-4 py-3 md:gap-3 md:px-8">
+            <HomeLink className="flex items-baseline gap-2 md:ml-3">
               <span className="type-heading">ZAO</span>
               <span className="type-heading font-display text-muted">造</span>
-            </Link>
-            <div className="ml-auto flex items-center gap-3">
+            </HomeLink>
+            <div className="ml-auto flex min-w-0 items-center gap-2 md:gap-3">
               <FinishSwitcher />
               <a
                 href="https://github.com/yankundesign/zao-design-system"

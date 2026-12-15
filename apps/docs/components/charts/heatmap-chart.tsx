@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChartFrame, ChartLabel } from './chart-frame';
+import { ChartFrame, ChartLabel, counted } from './chart-frame';
 import { ChartInspector, useInspection } from './chart-inspector';
 import {
   activityStep,
@@ -24,6 +24,7 @@ const ramp = [14, 32, 52, 74, 100].map(
   (ink) => `color-mix(in oklab, var(--zao-color-fg-default) ${ink}%, var(--zao-color-bg-canvas))`,
 );
 const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+const count = new Intl.NumberFormat('en-US');
 
 /** Square cells in five gray steps; the current hour gets ink accent brackets. */
 export function HeatmapChart({
@@ -74,7 +75,7 @@ export function HeatmapChart({
     return {
       value,
       now,
-      text: value === null ? 'no data yet' : `${value} events`,
+      text: value === null ? 'no data yet' : counted(value, 'event'),
     };
   };
   const data = values.flatMap((row, day) =>
@@ -101,7 +102,7 @@ export function HeatmapChart({
   };
   const readout = (() => {
     if (active === null)
-      return `${total} events so far · peak ${weekdays[peak.day]} ${hourLabel(peak.hour)}`;
+      return `${counted(total, 'event', count.format(total))} so far · peak ${weekdays[peak.day]} ${hourLabel(peak.hour)}`;
     const day = Math.floor(active / 24);
     const hour = active % 24;
     const { text, now } = describe(day, hour);
@@ -109,7 +110,7 @@ export function HeatmapChart({
   })();
   const summary = `Weekday mornings and afternoons are busiest; the peak is ${weekdayNames[peak.day]} at ${hourLabel(
     peak.hour,
-  )} with ${peak.value} events. The rest of this week has no data yet.`;
+  )} with ${counted(peak.value, 'event')}. The rest of this week has no data yet.`;
 
   const bracket = (() => {
     const x0 = left + nowCell.hour * pitch - 2.5;

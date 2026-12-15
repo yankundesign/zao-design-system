@@ -65,9 +65,8 @@ export function ConstructionStates() {
         data-phase={phase}
       >
         <p className="max-w-2xl type-body text-muted">
-          Local simulation. A Card arrives as its published construction drawing and becomes solid.
-          Removing it returns to the drawing, then to nothing. While loading, the drawing stays
-          still with its dimensions in fen.
+          Simulated. A Card arrives as its drawing, then is built. Removing it returns to the
+          drawing, then to nothing. While loading, the drawing is still and dimensioned in fen.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="primary" onClick={() => go('built')} disabled={phase === 'built'}>

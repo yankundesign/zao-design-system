@@ -35,10 +35,10 @@ export const chartDefinitions: Record<ChartId, ChartDefinition> = {
     title: 'Ring',
     description: 'One share of a whole, read from a fixed center.',
     use: [
-      'Use a ring for a single share of a known total, such as storage used. For several categories, use bars.',
+      'Use a ring for a single share of a known total, such as storage used. For two to five parts of a whole, use the share strip.',
       'Draw one mark per part: the storage ring has 100 marks, one per percentage point.',
       'Keep the reading static. Storage does not simulate updates, animate from zero, or loop.',
-      'The ring is the first chart study and also appears in Card.',
+      'The ring also appears in Card.',
     ],
     anatomy: [
       {
@@ -182,7 +182,7 @@ export const chartDefinitions: Record<ChartId, ChartDefinition> = {
       use: [
         'Use the prism form where a few categories are a screen’s main figure, such as a report’s cover or a summary header. Use needles in dense dashboards and wherever several charts sit together.',
         'Only the previewed bar and the selected bar show their depth, a third of the face, the same for every bar. The selected bar stays in 3D while you preview others. The front faces never move, the dashed average stays in the front plane, and nothing sits on a back wall.',
-        'Whether the depth helps comprehension is a hypothesis until a comparison with needles supports it.',
+        'Depth is a hypothesis here: no comparison with needles supports it yet.',
       ],
     },
   },
@@ -247,8 +247,7 @@ export const chartDefinitions: Record<ChartId, ChartDefinition> = {
     anatomy: [
       {
         part: 'Cells',
-        detail:
-          'Squares with a 2px gap and no borders, filled from a five-step neutral ramp (pending DV3).',
+        detail: 'Squares with a 2px gap and no borders, filled from a five-step gray ramp.',
       },
       { part: 'Current cell', detail: 'Accent corner brackets in ink.' },
       { part: 'Unknown', detail: 'A 2px fg-muted dot where no data exists yet.' },
@@ -302,7 +301,7 @@ export async function ChartDetail({ chart }: { chart: ChartId }) {
   return (
     <div className="flex flex-col gap-10">
       <header className="flex max-w-2xl flex-col gap-3">
-        <h1 className="type-title">{definition.title}</h1>
+        <h1 className="type-display">{definition.title}</h1>
         <p className="type-body text-muted">{definition.description}</p>
       </header>
 
@@ -311,9 +310,7 @@ export async function ChartDetail({ chart }: { chart: ChartId }) {
           <h2 id="preview-heading" className="type-heading">
             Preview
           </h2>
-          <p className="type-body text-muted">
-            Su uses the Quiet instrument direction. Hover, tap, or tab into the chart to inspect it.
-          </p>
+          <p className="type-body text-muted">Point, tap or tab into the chart to inspect it.</p>
         </div>
         <ChartStudy
           label={`${definition.title} chart preview`}
@@ -341,17 +338,20 @@ export async function ChartDetail({ chart }: { chart: ChartId }) {
             <h2 className="type-heading">{definition.form.heading}</h2>
             <p className="max-w-2xl type-body text-muted">{definition.form.description}</p>
           </div>
-          <ChartStudy
-            label={`${definition.title} ${definition.form.heading.toLowerCase()}`}
-            cssUrl={quietStudy ? quietStudy.cssUrl : null}
-          >
-            <ChartPreview chart={chart} form={definition.form.id} />
-          </ChartStudy>
-          <ul className="flex max-w-2xl list-disc flex-col gap-2 pl-4 type-body text-muted">
-            {definition.form.use.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+          {/* One grid cell: the notes follow the chart in the content column. */}
+          <div className="flex min-w-0 flex-col gap-5">
+            <ChartStudy
+              label={`${definition.title} ${definition.form.heading.toLowerCase()}`}
+              cssUrl={quietStudy ? quietStudy.cssUrl : null}
+            >
+              <ChartPreview chart={chart} form={definition.form.id} />
+            </ChartStudy>
+            <ul className="flex max-w-2xl list-disc flex-col gap-2 pl-4 type-body text-muted">
+              {definition.form.use.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
         </section>
       )}
 

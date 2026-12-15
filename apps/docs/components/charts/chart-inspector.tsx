@@ -226,7 +226,7 @@ export function ChartInspector({
       }}
     >
       <p id={hintId} className="sr-only">
-        Arrow keys move between data. Enter selects. Escape clears.
+        Arrow keys move through the data. Enter selects. Escape clears.
       </p>
       <div role="group" aria-label={`Inspect ${name}`} aria-describedby={hintId}>
         {data.map((datum, index) => (

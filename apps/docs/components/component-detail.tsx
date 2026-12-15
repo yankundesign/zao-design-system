@@ -45,7 +45,7 @@ export async function ComponentDetail({
   return (
     <div className="flex flex-col gap-10">
       <header className="flex max-w-2xl flex-col gap-3">
-        <h1 className="type-title">{definition.title}</h1>
+        <h1 className="type-display">{definition.title}</h1>
         <p className="type-body text-muted">{definition.description}</p>
       </header>
 

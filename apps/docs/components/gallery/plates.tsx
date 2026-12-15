@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { Folder } from 'iconoir-react';
 import {
@@ -35,13 +35,22 @@ export interface PlateDefinition {
   align?: 'center' | 'start';
 }
 
+/**
+ * Whether a plate's host timeline may run. A plate whose motion is an arrival waits until it is
+ * first seen (Nov 12): played off screen, its steps restyled the whole landing page in its first
+ * seconds, while the reader was scrolling the drawing, and it played again on view anyway.
+ */
+export const PlateArmed = createContext(true);
+
 /** Runs a fixed host timeline once per mount; every simulated reply is local to the plate. */
 function useTimeline(steps: readonly (readonly [number, () => void])[]) {
   const timeline = useRef(steps);
+  const armed = useContext(PlateArmed);
   useEffect(() => {
+    if (!armed) return;
     const timers = timeline.current.map(([at, run]) => window.setTimeout(run, at));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, []);
+  }, [armed]);
 }
 
 /** Host replies wait on timers the plate clears when it remounts or unmounts. */
@@ -341,7 +350,7 @@ export const plates: readonly PlateDefinition[] = [
     id: 'plan',
     name: 'Plan',
     verb: 'Watch',
-    note: 'Steps arrive drawn by a pen, one at a time; the rail fills as each one finishes.',
+    note: 'Steps are drawn in one at a time. The rail fills as each one finishes.',
     Demo: PlanDemo,
     replayOnView: true,
   },
@@ -349,7 +358,7 @@ export const plates: readonly PlateDefinition[] = [
     id: 'approval-gate',
     name: 'ApprovalGate',
     verb: 'Approve',
-    note: 'An approval becomes a record, sealed with an impression inked in three strikes.',
+    note: 'The approving press closes into the seal. The glyph lands in three steps.',
     Demo: ApprovalDemo,
   },
   {

@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { AccentSquare, ChartFrame, ChartLabel, Ruler, fittedDash } from './chart-frame';
+import { AccentSquare, ChartFrame, ChartLabel, Ruler, counted, fittedDash } from './chart-frame';
 import { ChartInspector, useInspection } from './chart-inspector';
 import { regionCalls, regions, regionScaleMax, stepRegionCalls } from './data';
 import { crisp, useChartWidth } from './use-chart-width';
 import { LiveSimulationSwitch, useLiveSimulation } from './use-live-simulation';
 
 export const count = new Intl.NumberFormat('en-US');
+const calls = (value: number) => counted(value, 'call', count.format(value));
 
 /**
  * Everything Bar says about its readings, shared by the needles and the prism form so their
@@ -36,7 +37,7 @@ export function barReading(
     y: 0,
     width: plot.slot,
     height: plot.height,
-    label: `${regions[index]!.name}: ${count.format(value)} calls, ${compared(value)}`,
+    label: `${regions[index]!.name}: ${calls(value)}, ${compared(value)}`,
   }));
   const table = {
     columns: [
@@ -49,8 +50,8 @@ export function barReading(
   const readout =
     active === null
       ? `${values.length} regions · avg ${average}`
-      : `${regions[active]!.id} · ${count.format(values[active]!)} calls · ${versus(values[active]!)}`;
-  const summary = `${regions[lead]!.name} leads with ${count.format(values[lead]!)} calls, ${
+      : `${regions[active]!.id} · ${calls(values[active]!)} · ${versus(values[active]!)}`;
+  const summary = `${regions[lead]!.name} leads with ${calls(values[lead]!)}, ${
     values[lead]! - average
   } above the ${average} average.`;
   return { average, lead, summary, readout, table, data };

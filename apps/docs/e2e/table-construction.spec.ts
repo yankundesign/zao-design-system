@@ -87,6 +87,42 @@ test('selection survives sorting and compare reflects the selected records', asy
   ).toBeDisabled();
 });
 
+test('an unchecked checkbox draws its boundary in the field edge', async ({ page }) => {
+  const preview = await openTable(page);
+  const checkbox = preview.getByRole('checkbox', { name: 'Select Access review', exact: true });
+  const read = () =>
+    checkbox.evaluate((node) => {
+      const style = getComputedStyle(node);
+      const resolve = (value: string) => {
+        const sample = document.createElement('span');
+        sample.style.color = value;
+        node.parentElement!.append(sample);
+        const color = getComputedStyle(sample).color;
+        sample.remove();
+        return color;
+      };
+      return {
+        edge: style.borderTopColor,
+        field: resolve('var(--zao-color-border-field)'),
+        standard: resolve('var(--zao-color-border-default)'),
+        width: style.borderTopWidth,
+        radius: style.borderRadius,
+        size: [node.getBoundingClientRect().width, node.getBoundingClientRect().height],
+      };
+    });
+  // Dec 14: `border-default` left an empty box under 3:1 on the row; the field edge holds it.
+  const unchecked = await read();
+  expect(unchecked.edge).toBe(unchecked.field);
+  expect(unchecked.edge).not.toBe(unchecked.standard);
+  expect(unchecked.width).toBe('1px');
+  expect(unchecked.radius).toBe('0px');
+  await checkbox.check();
+  const checked = await read();
+  expect(checked.size).toEqual(unchecked.size);
+  await checkbox.uncheck();
+  expect((await read()).edge).toBe(unchecked.field);
+});
+
 test('keyboard can select, sort, and dismiss the attached Menu', async ({ page }) => {
   const preview = await openTable(page);
   const checkbox = preview.getByRole('checkbox', { name: 'Select Access review', exact: true });

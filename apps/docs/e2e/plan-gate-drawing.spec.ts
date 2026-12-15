@@ -286,7 +286,8 @@ test('a held approval records only a completed hold, by pointer or keyboard', as
   const record = gate.locator('[data-zao-slot="record"]');
   const well = gate.locator('[data-zao-slot="seal-well"]');
   await expect(well).toHaveAttribute('aria-hidden', 'true');
-  await expect(action).toHaveAccessibleDescription(/hold/i);
+  // The label names the action in its own words, so the hint says only how to hold.
+  await expect(action).toHaveAccessibleDescription('Press and hold to confirm. Release to cancel.');
   const rowBox = await row.boundingBox();
 
   // A short press approves nothing and opens nothing.
@@ -308,7 +309,7 @@ test('a held approval records only a completed hold, by pointer or keyboard', as
   await expect(record.locator('[data-zao-slot="impression"]')).toHaveCount(1);
 
   // Keyboard: a tap does nothing; a held Space approves.
-  await specimen.getByRole('button', { name: 'Reset both', exact: true }).click();
+  await specimen.getByRole('button', { name: 'Reset both requests', exact: true }).click();
   await action.focus();
   await page.keyboard.press('Enter');
   await expect(record).toHaveCount(0);
@@ -356,4 +357,271 @@ test('with reduced motion a hold becomes the confirming Dialog', async ({ page }
   await action.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(gate.locator('.approval-gate-actions')).not.toHaveAttribute('data-zao-holding', '');
+});
+
+// The strike (Dec 14): the pressed face becomes the seal. The record takes the row's place in
+// one frame, so the strike is read from its transitions, held at their first and last frames.
+async function holdStrike(page: import('@playwright/test').Page) {
+  await page.evaluate(() => {
+    const held = window as unknown as { strike?: Animation[] };
+    new MutationObserver(() => {
+      const record = document.querySelector('[data-zao-slot="record"][data-zao-new]');
+      if (!record || held.strike) return;
+      held.strike = document
+        .getAnimations()
+        .filter((animation) =>
+          record.contains((animation.effect as KeyframeEffect | null)?.target ?? null),
+        );
+      for (const animation of held.strike) {
+        animation.pause();
+        animation.currentTime = 0;
+      }
+    }).observe(document.body, { subtree: true, childList: true, attributes: true });
+  });
+}
+
+function box(locator: import('@playwright/test').Locator) {
+  return locator.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const round = (value: number) => Number(value.toFixed(2));
+    return [round(rect.left), round(rect.top), round(rect.width), round(rect.height)] as [
+      number,
+      number,
+      number,
+      number,
+    ];
+  });
+}
+
+for (const direction of ['ltr', 'rtl'] as const) {
+  test(`${direction}: the approving press stays down, then closes into the seal`, async ({
+    page,
+  }) => {
+    await page.goto('/components/approval-gate');
+    if (direction === 'rtl') await page.evaluate(() => (document.documentElement.dir = 'rtl'));
+    const gate = page.locator('[data-zao-component="approval-gate"]').first();
+    const approve = gate.getByRole('button', { name: 'Approve removal', exact: true });
+    await approve.scrollIntoViewIfNeeded();
+    const gateBox = await box(gate);
+    await holdStrike(page);
+    await approve.focus();
+    // Enter and Space are one press.
+    await page.keyboard.press(direction === 'ltr' ? 'Enter' : 'Space');
+
+    // Pending: the label stays, the ticks run under it, and the face rests on its base.
+    await expect(approve).toHaveAttribute('aria-busy', 'true');
+    await expect(approve.locator('[data-zao-slot="button-label"]')).toHaveCSS('opacity', '1');
+    await expect(approve.locator('[data-zao-slot="loading-overlay"]')).toHaveCount(1);
+    const face = approve.locator(':scope > [data-zao-slot="face"]');
+    await expect
+      .poll(() =>
+        approve.evaluate((node) => {
+          const style = getComputedStyle(node);
+          const read = (name: string) => Number.parseFloat(style.getPropertyValue(name));
+          return (
+            read('--zao-plane-rest') > 0 && read('--zao-face-offset') === -read('--zao-plane-rest')
+          );
+        }),
+      )
+      .toBe(true);
+    await expect.poll(() => face.evaluate((node) => node.getAnimations().length)).toBe(0);
+    const seated = await box(face);
+    const label = await approve.locator('[data-zao-slot="button-label"]').evaluate((node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rect = range.getBoundingClientRect();
+      return [rect.left, rect.top].map((value) => Number(value.toFixed(2)));
+    });
+
+    // The record: in its final layout from the first frame, with the face where it sat.
+    const record = gate.locator('[data-zao-slot="record"]');
+    await expect(record).toHaveAttribute('data-zao-strike', 'press');
+    await expect(record).toBeFocused();
+    const strike = record.locator('.approval-gate-strike');
+    const impression = record.locator('[data-zao-slot="impression"]');
+    await page.waitForFunction(() => Boolean((window as unknown as { strike?: unknown }).strike));
+    expect(await box(gate)).toEqual(gateBox);
+    expect(await box(strike)).toEqual(seated);
+    expect(
+      await strike.locator('span').evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rect = range.getBoundingClientRect();
+        return [rect.left, rect.top].map((value) => Number(value.toFixed(2)));
+      }),
+    ).toEqual(label);
+    await expect(impression.locator(':scope > span').last()).toHaveCSS('opacity', '0');
+    await expect(record.locator('[data-zao-slot="record-text"]')).toHaveCSS('opacity', '0');
+
+    // Roles only: Slide closes the face, Reveal brings the line, one Impress follows the close.
+    const timing = await page.evaluate(() => {
+      const root = getComputedStyle(document.querySelector('[data-zao-slot="record"]')!);
+      const ms = (name: string) => {
+        const value = root.getPropertyValue(name).trim();
+        return value.endsWith('ms') ? Number.parseFloat(value) : Number.parseFloat(value) * 1000;
+      };
+      const held = (window as unknown as { strike: Animation[] }).strike;
+      return {
+        roles: {
+          slide: ms('--zao-motion-duration-slide'),
+          reveal: ms('--zao-motion-duration-reveal'),
+          impress: ms('--zao-motion-duration-impress'),
+        },
+        parts: held.map((animation) => {
+          const effect = animation.effect as KeyframeEffect;
+          const computed = effect.getComputedTiming();
+          const target = effect.target as HTMLElement;
+          return {
+            part: target.classList.contains('approval-gate-strike')
+              ? 'face'
+              : target.getAttribute('data-zao-slot') === 'record-text'
+                ? 'line'
+                : target.parentElement?.classList.contains('approval-gate-strike')
+                  ? 'label'
+                  : 'glyph',
+            duration: Number(computed.duration),
+            delay: Number(computed.delay),
+            easing: getComputedStyle(target).transitionTimingFunction,
+          };
+        }),
+      };
+    });
+    const { slide, reveal, impress } = timing.roles;
+    for (const part of timing.parts) {
+      if (part.part === 'face' || part.part === 'label') {
+        expect(part).toMatchObject({ duration: slide, delay: 0 });
+        expect(part.easing).toMatch(/^linear\(/);
+      } else if (part.part === 'line') {
+        expect(part).toMatchObject({ duration: reveal, delay: 0 });
+      } else {
+        expect(part).toMatchObject({ duration: impress, delay: slide });
+        expect(part.easing).toBe('steps(3, jump-start)');
+      }
+    }
+    expect(new Set(timing.parts.map((part) => part.part))).toEqual(
+      new Set(['face', 'label', 'line', 'glyph']),
+    );
+
+    // A frame before the end the face is the seal's square; then the record is at rest, as it
+    // has always been drawn, and nothing is left to replay.
+    await page.evaluate(() => {
+      for (const animation of (window as unknown as { strike: Animation[] }).strike) {
+        animation.currentTime = Number(animation.effect!.getComputedTiming().endTime) - 1;
+      }
+    });
+    const closing = await box(strike);
+    const square = await box(impression);
+    for (const [index, value] of closing.entries()) expect(value).toBeCloseTo(square[index]!, 0);
+    await page.evaluate(() => {
+      for (const animation of (window as unknown as { strike: Animation[] }).strike) {
+        animation.finish();
+      }
+    });
+    await expect(record).not.toHaveAttribute('data-zao-strike');
+    await expect(strike).toHaveCount(0);
+    expect(await impression.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    const sealed = await box(impression);
+    expect(sealed.slice(2)).toEqual([34, 34]);
+    const recordBox = await box(record);
+    // The seal sits at the record's trailing edge: the right in LTR, the left in RTL.
+    if (direction === 'ltr')
+      expect(sealed[0] + sealed[2]).toBeCloseTo(recordBox[0] + recordBox[2], 1);
+    else expect(sealed[0]).toBeCloseTo(recordBox[0], 1);
+    await expect(impression.locator(':scope > span').last()).toHaveCSS('opacity', '1');
+    expect(await box(gate)).toEqual(gateBox);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
+      false,
+    );
+  });
+}
+
+test('a declined record has no seal and no strike; reduced motion shows an approval at once', async ({
+  page,
+}) => {
+  await page.goto('/components/approval-gate');
+  const gate = page.locator('[data-zao-component="approval-gate"]').first();
+  await gate.getByRole('button', { name: 'Decline', exact: true }).click();
+  const record = gate.locator('[data-zao-slot="record"]');
+  await expect(record).toContainText('Declined removal');
+  await expect(record).toHaveAttribute('data-zao-decision', 'declined');
+  await expect(record).not.toHaveAttribute('data-zao-strike');
+  await expect(record.locator('[data-zao-slot="impression"]')).toHaveCount(0);
+  await expect(record.locator('.approval-gate-strike')).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await gate.getByRole('button', { name: 'Approve removal', exact: true }).click();
+  await expect(record).toContainText('Approved removal');
+  await expect(record.locator('.approval-gate-strike')).toHaveCSS('display', 'none');
+  expect(await record.evaluate((node) => node.getAnimations({ subtree: true }).length)).toBe(0);
+  const impression = record.locator('[data-zao-slot="impression"]');
+  await expect(impression.locator(':scope > span').last()).toHaveCSS('opacity', '1');
+  expect(await impression.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(
+    'rgba(0, 0, 0, 0)',
+  );
+});
+
+test('a completed hold closes into the seal it filled, and a confirming Dialog keeps the press down', async ({
+  page,
+}) => {
+  await page.goto('/components/approval-gate');
+  const specimen = page.locator('.study [data-zao-specimen="approval-gate-hold"]');
+  const gates = specimen.locator('[data-zao-component="approval-gate"]');
+  const held = gates.first();
+  const action = held.getByRole('button', { name: 'Hold to delete workspace', exact: true });
+  await action.scrollIntoViewIfNeeded();
+  await holdStrike(page);
+  await action.hover();
+  await page.mouse.down();
+  const record = held.locator('[data-zao-slot="record"]');
+  await expect(record).toHaveAttribute('data-zao-strike', 'held');
+  await page.mouse.up();
+  // The hold inked the glyph; only the face is left to close.
+  const impression = record.locator('[data-zao-slot="impression"]');
+  await expect(impression.locator(':scope > span').last()).toHaveCSS('opacity', '1');
+  expect(await impression.evaluate((node) => getComputedStyle(node).backgroundColor)).not.toBe(
+    'rgba(0, 0, 0, 0)',
+  );
+  await expect(record.locator('.approval-gate-strike > span')).toHaveText(
+    'Hold to delete workspace',
+  );
+
+  const asked = gates.nth(1);
+  // Named by its place: while the Dialog is open its own action carries the same name.
+  const press = asked.locator('.approval-gate-actions [data-zao-variant="primary"]');
+  await expect(press).toHaveAccessibleName('Delete workspace');
+  const rest = await press.evaluate((node) =>
+    Number.parseFloat(getComputedStyle(node).getPropertyValue('--zao-plane-rest')),
+  );
+  await press.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(asked.locator('.approval-gate-actions')).toHaveAttribute('data-zao-confirming', '');
+  await expect
+    .poll(() =>
+      press.evaluate((node) =>
+        Number.parseFloat(getComputedStyle(node).getPropertyValue('--zao-face-offset')),
+      ),
+    )
+    .toBe(-rest);
+  // Cancelled, the press lifts and nothing is recorded.
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(asked.locator('.approval-gate-actions')).not.toHaveAttribute('data-zao-confirming');
+  await expect(asked.locator('[data-zao-slot="record"]')).toHaveCount(0);
+  await press.click();
+  await dialog.getByRole('button', { name: 'Delete workspace', exact: true }).click();
+  // Once the last part has landed the record is at rest: nothing is left to replay.
+  await page.evaluate(() => {
+    for (const animation of (window as unknown as { strike: Animation[] }).strike) {
+      animation.finish();
+    }
+  });
+  await expect(record).not.toHaveAttribute('data-zao-strike');
+  await expect(record.locator('.approval-gate-strike')).toHaveCount(0);
+  await expect(asked.locator('[data-zao-slot="record"]')).toContainText('Deleted workspace');
+  await expect(asked.locator('[data-zao-slot="record"] [data-zao-slot="impression"]')).toHaveCount(
+    1,
+  );
 });

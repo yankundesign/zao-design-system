@@ -27,7 +27,7 @@ export function DepthDemo({ contact, lift, studyCssUrl }: DepthDemoProps) {
   const [emailUpdates, setEmailUpdates] = useState(true);
   const [region, setRegion] = useState<string | null>('west');
   const [draft, setDraft] = useState('Review storage use.');
-  const [result, setResult] = useState('This preview keeps every action local.');
+  const [result, setResult] = useState('Nothing here is saved.');
 
   return (
     <section aria-labelledby="depth-demo-heading" className="flex flex-col gap-4">
@@ -37,9 +37,7 @@ export function DepthDemo({ contact, lift, studyCssUrl }: DepthDemoProps) {
           Try the construction
         </h2>
         <p id={descriptionId} className="type-body text-muted">
-          Scale the depth, then use the controls. The painted edges change while their targets,
-          content spacing, and neighboring layout stay fixed. The default 1× uses the published
-          distances; zero removes depth.
+          Scale the depth, then use the controls. 1× is the published depth; 0 removes it.
         </p>
       </div>
 
@@ -56,9 +54,7 @@ export function DepthDemo({ contact, lift, studyCssUrl }: DepthDemoProps) {
         <section className="flex min-w-0 flex-col items-start gap-3" data-depth-part="button">
           <h3 className="type-label text-muted">Button</h3>
           <div className="flex flex-wrap items-center gap-3">
-            <Button onClick={() => setResult('Approved the local preview.')}>
-              Approve preview
-            </Button>
+            <Button onClick={() => setResult('Approved the preview.')}>Approve preview</Button>
             <Button variant="secondary" disabled>
               Unavailable
             </Button>
@@ -145,7 +141,7 @@ export function DepthDemo({ contact, lift, studyCssUrl }: DepthDemoProps) {
             label="Preview request"
             value={draft}
             onValueChange={setDraft}
-            onSend={() => setResult('Accepted the local preview request.')}
+            onSend={() => setResult('Accepted the request.')}
           />
         </section>
 

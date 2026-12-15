@@ -50,8 +50,8 @@ export function ButtonResultSpecimen() {
         </Button>
       </div>
       <p className="type-caption text-muted">
-        Press an action. The face stays seated while it reads the result, then lifts. This local
-        demo copies and publishes nothing.
+        Press an action. The face stays seated while it shows the result, then lifts. Nothing is
+        copied or published.
       </p>
     </div>
   );

@@ -33,7 +33,7 @@ export function Gallery({
   plates: list = plates,
   kind = 'components',
   title = 'Gallery',
-  description = 'Eight parts, live. Point, press, type and tab through them: each plate runs the real component, and every reply comes from a local host.',
+  description = 'Eight parts, live. Point, press, type and tab through them. Each plate runs the real component.',
   label = 'Components',
 }: {
   plates?: readonly PlateDefinition[];
@@ -85,7 +85,7 @@ export function Gallery({
       ) : (
         <>
           <header className="gallery-head">
-            <h1 className="type-title">{title}</h1>
+            <h1 className="type-display">{title}</h1>
             <p className="type-body text-muted">{description}</p>
           </header>
           <ol className="gallery-wall" aria-label={label}>
