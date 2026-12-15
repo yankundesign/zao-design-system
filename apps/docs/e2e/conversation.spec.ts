@@ -151,6 +151,43 @@ test('requests read as trailing slips with exchange rhythm and scroll eaves', as
   if (eaves.supported) {
     expect(eaves.top).toBe('zao-conversation-eave-in');
     expect(eaves.bottom).toBe('zao-conversation-eave-out');
+    // Dec 14: the top eave is its rule and a fen of the ground beneath it, so a line passing
+    // under it is cut clear of the rule and never struck through. The bottom eave is the rule.
+    const band = await viewport.evaluate((node) => {
+      const style = getComputedStyle(node);
+      const resolve = (value: string) => {
+        const sample = document.createElement('span');
+        sample.style.color = value;
+        node.append(sample);
+        const color = getComputedStyle(sample).color;
+        sample.remove();
+        return color;
+      };
+      const top = getComputedStyle(node, '::before');
+      const bottom = getComputedStyle(node, '::after');
+      return {
+        hairline: Number.parseFloat(style.getPropertyValue('--zao-stroke-hairline')),
+        fen: Number.parseFloat(style.getPropertyValue('--zao-space-1')),
+        topSize: Number.parseFloat(top.blockSize),
+        topPull: Number.parseFloat(top.marginBlockEnd),
+        topImage: top.backgroundImage,
+        bottomSize: Number.parseFloat(bottom.blockSize),
+        bottomImage: bottom.backgroundImage,
+        rule: resolve('var(--zao-color-border-subtle)'),
+        ground: resolve('var(--zao-color-bg-canvas)'),
+        padding: [style.paddingBlockStart, style.paddingBlockEnd],
+      };
+    });
+    expect(band.topSize).toBe(band.hairline + band.fen);
+    // The eave takes no room: the list starts where it did.
+    expect(band.topPull).toBe(-(band.hairline + band.fen));
+    expect(band.topImage).toBe(
+      `linear-gradient(${band.rule} ${band.hairline}px, ${band.ground} ${band.hairline}px)`,
+    );
+    expect(band.bottomSize).toBe(band.hairline);
+    expect(band.bottomImage).toBe('none');
+    // The eaves sit on the viewport's own edges: the list, not the viewport, carries the inset.
+    expect(band.padding).toEqual(['0px', '0px']);
     const readEaves = () =>
       viewport.evaluate((node) => ({
         top: Number.parseFloat(getComputedStyle(node, '::before').opacity),

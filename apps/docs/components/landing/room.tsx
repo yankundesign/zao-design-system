@@ -30,6 +30,12 @@ const room: readonly PlateDefinition[] = [
 ];
 
 /**
+ * Three to a row (Dec 14), the two charts read along a long axis take two cells: eleven plates
+ * and two wide ones fill five rows of three with no cell left over. The order stays LS8's.
+ */
+const wide = new Set(['line', 'histogram']);
+
+/**
  * Section 2 (landing sequence, WP 3.1): the display room. Every plate runs the real component
  * or chart, as on /gallery; chart plates arrive as their drawing when they come into view.
  */
@@ -43,20 +49,23 @@ export function Room() {
     >
       <div className="flex max-w-2xl flex-col gap-3">
         {/* LS9: a draft for Yankun's copy. */}
-        <h2 id="landing-room-heading" className="type-title">
+        <h2 id="landing-room-heading" className="type-display">
           Every part, live.
         </h2>
         <p className="type-body text-muted text-pretty">
           Point, press, type and tab through them. Each plate runs the real component or chart.
         </p>
       </div>
-      <ol className="gallery-wall" aria-label="Components and charts">
-        {room.map((plate, index) => (
-          <li key={plate.id} className="min-w-0">
-            <Plate plate={plate} number={String(index + 1).padStart(2, '0')} />
-          </li>
-        ))}
-      </ol>
+      {/* The wall counts its own width, so the sidebar and the sheet's rails never skew it. */}
+      <div className="landing-room-wall">
+        <ol className="gallery-wall" aria-label="Components and charts">
+          {room.map((plate, index) => (
+            <li key={plate.id} className="min-w-0" data-wide={wide.has(plate.id) ? '' : undefined}>
+              <Plate plate={plate} number={String(index + 1).padStart(2, '0')} caption="note" />
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

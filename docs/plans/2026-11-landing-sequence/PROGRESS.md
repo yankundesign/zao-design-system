@@ -94,7 +94,7 @@ The screenshots are `v2-*.png` beside the first run's.
 
 ### WP 2.2 `LandingSequence`
 
-- **Where it lives.** `components/landing/landing-sequence.tsx`. `LandingSequence` wraps the docs frame on `/` (as `display: contents`), decides the mode and renders the spacer before the frame. `useSequenceStage` in the hero measures, keyframes and switches state. Script never writes a transform per frame: the frame's hold, the stage's path and the hint's visibility all run on one root `ScrollTimeline`. A passive listener only switches the pose, picking and covering.
+- **Where it lives.** `components/landing/landing-sequence.tsx`. `LandingSequence` wraps the docs frame on `/` (as `display: contents`), decides the mode and renders the spacer before the frame. `useSequenceStage` in the hero measures, keyframes and switches state. Script never writes a transform per frame: the frame's hold and the stage's path run on one root `ScrollTimeline`. A passive listener only switches the pose, picking, covering and (since Nov 12) the hint.
 - **Covering is geometric.** A part (the header, the nav, the copy) is inert exactly while the window's painted box, or the first screen's ground, overlaps it. The frame sits above the sticky header only while the window overlaps the header. This fixed a real problem: at the dock, a small scroll back re-enters the step back, and with all-or-nothing covering the copy went inert while still visible. The browser does this when it brings a focused part out from under the sticky header.
 - **Waiting for the first scene.** On desktop the page waits, hidden, until the first scene is in place, so the docs never flash first. A 4s reveal keeps the page readable if the script never runs. **The 4s is my value, not a motion value; Yankun may set another.**
 - **Resizing** keeps the reader in the same scene: proportionally inside the sequence, and by the same offset past it.
@@ -190,12 +190,89 @@ PR #2 was rebase-merged into `main` (`9884227`), and Cloudflare Pages deployed i
 
 **Found live: a restored session flashed the drawing's copies.** After a reload in a tab that had already docked, the hero showed the flattened copies for about half a second, including the overlay layer's open View menu and the focus brackets. The server renders the fallback's Parts, and the stage's ordinary pose switch waits for a transition fallback timer before showing the live window. The fix remounts the stage when the session restores "played", so it starts at Built. The test reads the stage at the first visible frame after a reload. Fixed on `landing/restored-stage`, not yet deployed.
 
+## 60 FPS and the hint, Nov 12
+
+**Why.** Yankun found scrolling the Parts drawing and pointing at it laggy, and the hint to scroll too faint, with a picked layer's note replacing it.
+
+**How it was measured.** Production builds of before and after, in headless Chromium on the M3 Pro GPU (Metal) at 1440 × 900 and 2×. A real wheel scroll of 40px every 16ms runs through the assembly and back, and through to the dock. A pointer sweeps the drawing for 6 seconds. Chromium's trace counts frames that missed the screen (`PipelineReporter`), and invalidation tracking names what restyled. The scripts are in the session scratchpad, not the repo.
+
+**What was slow, and the fix.**
+
+- **`inert` on every scroll frame.** `cover()` rewrote `inert` on the header, the nav and the copy each frame. Even with the same value, Chromium restyled all three subtrees: about 5,500 elements and 15–40ms a frame. It now writes only when the cover changes.
+- **Re-attaching six copies.** Built hid the layers with `display: none`, so scrolling back into Parts laid out six copies of the window again, up to 217ms in one frame. Driven by scroll, the copies now stay laid out and Built makes them transparent.
+- **Cloning on the way back.** The copies were marked stale by changes that change nothing: React re-applying an input's `name` and `type`, Base UI re-measuring the tab indicator under the stage's scale, and the stage's own `inert` on the window's wrapper. Those are ignored now. A real change, such as approving, redraws the copies one layer per idle moment (below). Scrolling back no longer clones anything.
+- **Whole-hero renders.** Each pick, and each scene change, re-rendered the hero with the working window and the bracket set. The picked layer now lives in a small store that only the captions read, and the window and the bracket set are memoized (`useDepthScale` returns one style object per scale).
+- **Main-thread motion.** The pick's lift transitioned a registered custom property, which runs on the main thread. A layer's depth is now its `translate` and the lift is its own `transform`, so the transition runs on the compositor. A layer keeps no 3D context of its own, so ghosting it never changes how it is drawn. Ghosting is marked on each layer (`data-ghost`) rather than read from the stage, which searched every copy. The tags step in opacity instead of `visibility`, so they run on the compositor too.
+- **Clipping.** The transparent copies' extras reached 22px past the screen at Built, so the stage clips while driven by scroll.
+- **Stale copies at first.** The tab marks move about 13px once the fonts settle, after the copies are first drawn. The window is now watched from its first render, and stale copies are redrawn one layer per idle moment in either pose. The first screen catches up, and the step back has nothing left to do.
+- **The room, off screen.** The room's plates played their arrivals at load, out of view: Plan's steps over 5.2s, the charts and the ring's card at about 1.2–1.4s. Each change restyled the whole page (see Still open) while the reader was on the first screen. A plate whose motion is an arrival (`replayOnView`) now waits to be seen before its timeline runs (`PlateArmed` in `components/gallery/plates.tsx`). It still plays from the start on first view, as before. `/gallery` and the recorder behave as before.
+
+**Results**, before → after, three runs each:
+
+| Phase               | Dropped frames | Worst frame     | Partial frames |
+| ------------------- | -------------- | --------------- | -------------- |
+| Assembly and back   | 8–10 → 3–5     | 67 → 33–50ms    | 14–17 → 17–19  |
+| Through to the dock | 3–8 → 1–2      | 33–67 → 33ms    | 10–12 → 14–15  |
+| Pointer sweep       | 2 → 0–6        | 33–50 → 17–33ms | 47 → 1–2       |
+
+A partial frame is one the compositor drew without the main thread's update. Everything that moves with the scroll now runs on the compositor, so a partial frame no longer holds the drawing back. The remaining partial frames come from main-thread animations elsewhere in the window. The first measurement of the old build also showed GPU raster stalls of up to 169ms, which did not recur in later runs, so they were probably one-time warm-up costs.
+
+**The hint (my visual choices; Yankun may revise them).** It stays still and stays put. "Scroll to build" is in `type-body` medium and `fg-default` on a flat `bg-surface` plate with a `border-strong` hairline frame, 34px tall, with `ArrowDown`. Nothing on it takes the pointer, and it has no construction planes, so it does not read as a Button. A picked layer's note appears on its own line above it, with room for two lines, so the hint never moves. Forced colors draw the frame in `CanvasText`.
+
+**Still open.**
+
+- **One `:has()` cost in the published CSS.** Inserting any element anywhere on the landing restyles the whole page, about 12ms for an empty `div`. The main cause is `.zao-message:has([data-zao-slot='actions'][data-zao-placement='header']) > :not(…):not(…)` in `packages/react/src/styles/conversation.css`. Dropping its `:has()` guard keeps the same layout, because a message is a grid only when it has header actions. That halves the cost, and several other `:has()` rules make up the rest. Closed Nov 13: see "The `:has()` insertion cost" below.
+- **Real hardware at 120Hz.** Headless Chromium runs at 60Hz. A trace in Chrome on a ProMotion display is still worth taking.
+
 ## The `:has()` insertion cost, Nov 13
 
-This follows up "Still open" under "60 FPS and the hint, Nov 12", which is not on this branch yet. Move it there when the two meet.
+This follows up "Still open" under "60 FPS and the hint, Nov 12", above.
 
 - **Why it was the whole page.** Chromium keeps one invalidation set for every rule whose `:has()` sits on an ancestor of the styled element. It applies that set below every element a `:has()` tests. On `/` that includes `body`, through the docs' own `body:has(…)` rules. Two published rules made the set huge. Message's `grid-column` rule styled any child, so the set covered every element. The Tabs press rules styled `[data-zao-slot='selection-line']`, so the set covered every slotted part, about 3,000 on `/`.
 - **The fix, in `@zao/react`.** Message drops that rule's `:has()` guard. A message is a flex column, where `grid-column` does nothing, until it has header actions and becomes a grid. The selection line gets a `tabs-selection-line` class, and the press rules use it. Every rule matches the same elements as before. Changeset: `narrow-has-invalidation` (patch).
 - **Results.** These numbers are from a production build in headless Chromium on the M3 Pro GPU at 1440 × 900 and 2×. Appending an empty `div` to `body` used to restyle 5,509 elements and take 13ms. It now restyles 98 and takes 0.6ms. With no published `:has()` rules at all, it restyles 67 and takes 0.4ms. Inserting into a message, a card or a tabs viewport costs 0.5–1.1ms, down from about 12ms.
 - **Still open: a `:last-child` cost.** Appending to `main` still restyles about 3,000 elements (7ms), with or without `:has()`. The three `li:not(:last-child)` rules in `conversation.css` style `[data-zao-slot='actions']`. The docs' `.landing-showcase-copy > :last-child` makes every parent sensitive to its last child. A class on Message.Actions for those rules would bring it to 0.5ms. That is a separate published change.
 - **Closed Nov 13 (component review, CR14).** `Message.Actions` carries a `zao-message-actions` class and the three rules name it. Appending to `main` on `/` now restyles 109 parts in 0.6ms, down from 3,006 and 7.7ms. `performance.spec.ts` guards both insertions by restyled count. Changeset: `message-actions-class` (patch).
+
+## The first frame, the build and the step back, Dec 14
+
+Yankun chose the title block, the rebalanced scroll and the roofline mark on Dec 14, after a review against recent.design. This reopens LS1 (the first screen), LS2 and LS3 (how the scroll is shared) and replaces the Nov 12 hint plate. The legible drawing and the step back refine what was already approved. Everything is docs-local: no tokens, dependencies, published props or changesets.
+
+**The performance pass's three fixes (same day, before this work).**
+
+- **The first scene shows before the fonts.** The sequence marks itself `data-shown` as soon as its first scene is in place, and measures again when the fonts settle. The first screen no longer waits on a font download.
+- **Screen offsets are written where they are read.** `--landing-screen-*` used to be set on the hero, where the drawing's six copies inherited them and restyled mid-measure. They are now set only on the screen boxes: the ground, the title block and the foot.
+- **The character field's tile arrives through one stylesheet rule.** Set as a property on the landing root, it restyled every element on the page.
+
+**What changed.**
+
+- **A legible Parts drawing.** Each plate's outline is `border-strong`, solid on its two leading edges and dashed on the far two, and its weight is corrected for the drawing's scale so a hairline stays a hairline. The layer tags left the tilted plane. They stand upright in a gutter left of the drawing, in `fg-default`, each ending at its layer's leading corner, so no tag overprints a label. The fit gives the gutter room (168px for whole tags). Where that would cost the drawing more than a fifth of its size, as on a phone, a tag is its number alone. The focus layer draws a dashed ghost of its target's box. The fallback hero gets all of this.
+- **The title block (LS1).** A drafting title block in the first screen's upper left: a hairline frame with the sheet's + on each corner, "ZAO 造" at the headline's size, the headline as a line of text, a rule, and two mono readings on dotted leaders. "Layers seated" counts 0/6 to 6/6. "Scale" reads the drawing against the built window, from 0.59 at 1440 × 900 to 1.00. No card and no planes. The page keeps one `h1`, the hero's own. The readings are hidden from assistive technology, which gets one sentence instead.
+- **Readings in steps.** Each reading is a column of its values behind a one-line window, moved by `steps(1)` keyframes on the scroll timeline. A value changes only when a layer lands or the turn passes a purlin, and script writes nothing while the reader scrolls.
+- **The scroll, rebalanced (LS2, LS3).** The six layers seat over the first half of the assembly instead of the first 70%, and the turn takes the second half. A tag's mark steps from hollow to ink as its layer seats. A seated layer's tag retires as the next layer comes down on it, at the last facet of the fold that still keeps the two tags apart, so the stack always carries one name.
+- **The roofline mark.** The 举折 profile from Foundations → Motion, 72 × 48px, replaces the framed plate. Its six points are the six layers, eave to ridge. A dot climbs it as the layers seat and each purlin inks with its layer. "Scroll to build" stays beside it in the default ink, and a picked layer's note keeps its own lines above. The foot moved to the sheet's lower left, clear of the drawing; the plate used to sit over the canvas plate's near corner. Nothing loops, and nothing moves until the reader scrolls.
+- **The step back.** The window's edge used to draw back across the header, the nav and the copy, slicing their text mid-glyph. Each now waits at opacity 0 until the window's painted box has cleared it, then arrives over 8% of the step back, on the same timeline.
+- **The title block leaves during the hold.** It holds its finished readings for 40% of Built's hold and is gone by half. From there the window is clear to use, and the block never stands over the docs header, which names ZAO in the same corner. (The brief said it fades with the step back; this is earlier, for those two reasons. Yankun may prefer the later fade.)
+
+**Two faults found on the way, both fixed.**
+
+- **A font race.** If the fonts began loading between the sequence's check and its first measure, nothing measured again and `data-ready` never arrived. The setup now waits on `document.fonts.ready` itself.
+- **Built slid up a narrow desktop.** Every keyframe offset was a share of the whole document's scroll. At 1024 × 768 the stage grows by its tall window when it is built, the document grows with it, and the held frame and the window slid 38px up the screen during the hold. Every animation now runs over the sequence's own stretch of the scroll, in pixels (`rangeStart: '0px'`, `rangeEnd` the spacer's height). On the same screen the drawing moves aside of the title block into the screen's room beside the stage, so no tag stands under it.
+
+**Checked.** Captures at 1440 × 900 at 2× in light and dark, 1280 × 720, 1100 × 640, 1024 × 768 and 390 × 844, across the scroll, with a pick, in forced colors and with reduced motion. `landing-sequence.spec.ts` gains tests for the title block's readings, the mark, the tags (none meets another, the title block, the mark or the drawing's leading edge), the step back (nothing the window overlaps is visible) and the narrow desktop.
+
+**Frames.** Production builds, headless Chromium on the M3 Pro GPU (Metal), 1440 × 900 at 2×, a real wheel scroll of 40px every 16ms through the assembly, back, and on to the dock; six runs of each build, alternating.
+
+| Build                | Frames over 25ms | Frames over 40ms | Worst frame           |
+| -------------------- | ---------------- | ---------------- | --------------------- |
+| Before (Dec 14 base) | 1–6              | 0 (one run: 2)   | 33ms (one run: 100ms) |
+| After                | 1–4              | 0                | 33ms                  |
+
+The new parts cost nothing measurable: the tags, the dot, the purlins, the readings and the arrivals are transforms and opacity on the one timeline.
+
+**Open for Yankun.**
+
+- **Counting the canvas.** The reading starts at 0/6 and the canvas counts as seated with the first step of the scroll. The alternative is to open on 1/6.
+- **When the title block leaves.** During the hold, as built, or with the step back, as the brief said.
+- **The assistant's text behind the Seats card.** In Parts, the cards plate stands above the surface plate, so it hides part of the transcript. That is what an exploded view does, not a clipping fault, so it stays.
+- **A smaller drawing.** The tag gutter makes the Parts drawing about 7% smaller at 1440 × 900.

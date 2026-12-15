@@ -132,6 +132,74 @@ test('the primary selection ends in two fishtails and the rail marks each tab bo
   expect(reading.marks).toBe(reading.tabs - 1);
 });
 
+test('a focused tab keeps its outline inside its own cell, clear of the rail and the face edge', async ({
+  page,
+}) => {
+  const preview = await openTabs(page);
+  const outline = (tab: Locator) =>
+    tab.evaluate((node) => {
+      const style = getComputedStyle(node);
+      const box = node.getBoundingClientRect();
+      // A negative offset moves the outline in; its stroke is drawn outward from there.
+      const inset = -parseFloat(style.outlineOffset) - parseFloat(style.outlineWidth);
+      return {
+        style: style.outlineStyle,
+        width: parseFloat(style.outlineWidth),
+        offset: parseFloat(style.outlineOffset),
+        fen: parseFloat(style.getPropertyValue('--zao-space-1')),
+        outer: {
+          left: box.left + inset,
+          top: box.top + inset,
+          right: box.right - inset,
+          bottom: box.bottom - inset,
+        },
+      };
+    });
+
+  // Primary: the outline ends above the rail, so no tick, fishtail or guide runs through it.
+  const primary = preview.getByRole('tablist', { name: 'Workspace views' });
+  const overview = primary.getByRole('tab', { name: 'Overview' });
+  const activity = primary.getByRole('tab', { name: 'Activity' });
+  await primary.scrollIntoViewIfNeeded();
+  await overview.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(activity).toBeFocused();
+  await settle(primary);
+  const target = await bounds(activity);
+  const reading = await outline(activity);
+  expect(reading.style).toBe('solid');
+  expect(reading.width).toBe(2);
+  expect(reading.offset).toBe(-reading.fen);
+  const rail = await bounds(primary.locator(':scope > [data-zao-slot="rail"]'));
+  const tick = await bounds(activity.locator('[data-zao-slot="tick"]'));
+  expect(reading.outer.bottom).toBeLessThan(rail.y);
+  expect(reading.outer.bottom).toBeLessThan(tick.y);
+  expect(reading.outer.top).toBeGreaterThan(target.y);
+  // The outline is paint: the native target does not move or resize under focus.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  expect(await bounds(activity)).toEqual(target);
+
+  // Secondary: the outline sits inside the sliding face instead of boxing it over its planes.
+  // Arrowing selected Activity; return to Overview, whose panel holds the secondary tabs.
+  await overview.click();
+  await page.mouse.move(0, 0);
+  const secondary = preview.getByRole('tablist', { name: 'Overview views' });
+  const summary = secondary.getByRole('tab').first();
+  const members = secondary.getByRole('tab', { name: 'Members' });
+  await expect(secondary).toBeVisible();
+  await summary.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(members).toBeFocused();
+  await settle(secondary);
+  const face = await bounds(secondary.locator(':scope > [data-zao-slot="indicator"]'));
+  const inner = await outline(members);
+  expect(inner.offset).toBe(-inner.fen);
+  expect(inner.outer.left).toBeGreaterThan(face.x);
+  expect(inner.outer.top).toBeGreaterThan(face.y);
+  expect(inner.outer.right).toBeLessThan(face.x + face.width);
+  expect(inner.outer.bottom).toBeLessThan(face.y + face.height);
+});
+
 test('secondary tabs retain nested selection and seat only the decorative face on keyboard press', async ({
   page,
 }) => {

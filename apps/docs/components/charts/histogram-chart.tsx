@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AccentSquare, ChartFrame, ChartLabel, Ruler, fittedDash } from './chart-frame';
+import { AccentSquare, ChartFrame, ChartLabel, Ruler, counted, fittedDash } from './chart-frame';
 import { ChartInspector, useInspection } from './chart-inspector';
 import {
   formatMinutes,
@@ -21,6 +21,9 @@ const minimumPitch = 3;
 const captionAdvance = 7.4;
 /** The two reference label rows above the comb, one caption line apart (wave 2, H1). */
 const labelRows: readonly [number, number] = [12, 28];
+
+const sessions = (value: number) => counted(value, 'session', count.format(value));
+const minutesLong = (value: number) => counted(value, 'minute', formatMinutes(value));
 
 function binLabel(minutes: number) {
   return minutes < 1 ? `${minutes * 60} s` : `${minutes} min`;
@@ -191,18 +194,18 @@ export function HistogramChart({
   const labels = placeReferences(references, left, right);
   const range = (index: number) =>
     `${formatMinutes(index * binMinutes)}–${formatMinutes((index + 1) * binMinutes)} min`;
-  const summary = `Half of sessions end within ${p50} minutes, 95% within ${p95} and 99% within ${p99}. The most common length is ${range(mode)}.`;
+  const summary = `Half of sessions end within ${minutesLong(references[0]!.minutes)}, 95% within ${p95} and 99% within ${p99}. The most common length is ${range(mode)}.`;
   const readout =
     active === null
-      ? `${count.format(total)} sessions · p50 ${p50} min`
-      : `${range(active)} · ${count.format(bins[active]!)} sessions${active === latest ? ' · latest' : ''}`;
+      ? `${sessions(total)} · p50 ${p50} min`
+      : `${range(active)} · ${sessions(bins[active]!)}${active === latest ? ' · latest' : ''}`;
   const ticks = minuteTicks(left, plotWidth);
   const data = bins.map((value, index) => ({
     x: left + pitch * index,
     y: 0,
     width: pitch,
     height,
-    label: `${range(index)}: ${count.format(value)} sessions${index === latest ? ', latest' : ''}`,
+    label: `${range(index)}: ${sessions(value)}${index === latest ? ', latest' : ''}`,
   }));
   const table = {
     columns: [{ label: 'Session length' }, { label: 'Sessions', numeric: true }],
@@ -364,11 +367,10 @@ export function MirroredHistogram({ drawing = false }: { drawing?: boolean }) {
   const thisMedian = (percentileBin(thisBins, 0.5) + 1) * binMinutes;
   const lastMedian = (percentileBin(lastBins, 0.5) + 1) * binMinutes;
   const difference = thisMedian - lastMedian;
-  const minutes = (value: number) => `${formatMinutes(value)} minute${value === 1 ? '' : 's'}`;
-  const summary = `Half of sessions end within ${formatMinutes(thisMedian)} minutes this week, ${
+  const summary = `Half of sessions end within ${minutesLong(thisMedian)} this week, ${
     difference === 0
       ? 'the same as last week'
-      : `${minutes(Math.abs(difference))} ${difference > 0 ? 'longer' : 'shorter'} than last week`
+      : `${minutesLong(Math.abs(difference))} ${difference > 0 ? 'longer' : 'shorter'} than last week`
   }.`;
   const range = (index: number) =>
     `${formatMinutes(index * binMinutes)}–${formatMinutes((index + 1) * binMinutes)} min`;
@@ -382,7 +384,7 @@ export function MirroredHistogram({ drawing = false }: { drawing?: boolean }) {
     y: 0,
     width: pitch,
     height,
-    label: `${range(index)}: ${count.format(value)} sessions this week, ${count.format(lastBins[index]!)} last week`,
+    label: `${range(index)}: ${sessions(value)} this week, ${count.format(lastBins[index]!)} last week`,
   }));
   const table = {
     columns: [

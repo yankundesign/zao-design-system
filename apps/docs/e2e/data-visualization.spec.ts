@@ -54,8 +54,8 @@ const charts = [
     series: 'events.by_hour',
     unit: 'events',
     next: 'ArrowDown',
-    first: /^mon 00:00 · \d+ events$/,
-    second: /^tue 00:00 · \d+ events$/,
+    first: /^mon 00:00 · \d+ events?$/,
+    second: /^tue 00:00 · \d+ events?$/,
     live: true,
   },
   {
@@ -64,8 +64,8 @@ const charts = [
     series: 'session.length',
     unit: 'sessions',
     next: 'ArrowRight',
-    first: /^0–[\d.]+ min · \d+ sessions$/,
-    second: /^[\d.]+–[\d.]+ min · \d+ sessions$/,
+    first: /^0–[\d.]+ min · \d+ sessions?$/,
+    second: /^[\d.]+–[\d.]+ min · \d+ sessions?$/,
     live: true,
   },
 ] as const;
@@ -650,7 +650,7 @@ test('the prism form is flat at rest, previews a bar in full, and keeps the sele
       // At rest every bar is a flat front face: no planes and no plane outlines.
       await expect(
         prism.locator(
-          '[data-zao-slot="chart-prism-top"], [data-zao-slot="chart-prism-side"], [data-zao-slot="chart-prism-edges"]',
+          '[data-zao-slot="chart-prism-end"], [data-zao-slot="chart-prism-side"], [data-zao-slot="chart-prism-edges"]',
         ),
       ).toHaveCount(0);
       const faces = await prisms.evaluateAll((nodes) =>
@@ -661,6 +661,8 @@ test('the prism form is flat at rest, previews a bar in full, and keeps the sele
           return {
             value: Number(node.querySelector('.chart-label')!.textContent!.replace(/,/g, '')),
             left: face.x,
+            right: face.x + face.width,
+            top: face.y,
             height: face.height,
             bottom: face.y + face.height,
           };
@@ -685,7 +687,17 @@ test('the prism form is flat at rest, previews a bar in full, and keeps the sele
       ).toBe(true);
 
       // Inspecting a bar previews it alone in full: an ink face and one shared depth, clear of
-      // the next face. The readings never move.
+      // the neighboring face. The readings never move. The planes follow the finish's depth
+      // axis as a component's do (Dec 14): the back sits against the axis, so the planes show
+      // on the side the axis points away from, left and below for Su's up-and-right axis.
+      const axis = await prism.evaluate((figure) => {
+        const style = getComputedStyle(figure);
+        return {
+          x: Math.sign(Number.parseFloat(style.getPropertyValue('--zao-depth-axis-x'))),
+          y: Math.sign(Number.parseFloat(style.getPropertyValue('--zao-depth-axis-y'))),
+        };
+      });
+      expect(axis).toEqual({ x: 1, y: -1 });
       const original = await prismFaces(prism);
       await prism.locator('[data-zao-slot="chart-datum"][tabindex="0"]').focus();
       const depths: number[] = [];
@@ -697,16 +709,46 @@ test('the prism form is flat at rest, previews a bar in full, and keeps the sele
         await expect(
           prisms.nth(index).locator('[data-zao-slot="chart-prism-face"]'),
         ).toHaveAttribute('data-chart-fill', '');
-        const side = await prisms
-          .nth(index)
-          .locator('[data-zao-slot="chart-prism-side"]')
-          .evaluate((node) => {
-            const box = (node as SVGGraphicsElement).getBBox();
-            return { x: box.x, width: box.width };
-          });
-        depths.push(side.width);
-        if (index < faces.length - 1) {
-          expect(side.x + side.width).toBeLessThan(faces[index + 1]!.left);
+        const planeBox = (slot: string) =>
+          prisms
+            .nth(index)
+            .locator(`[data-zao-slot="${slot}"]`)
+            .evaluate((node) => {
+              const box = (node as SVGGraphicsElement).getBBox();
+              return {
+                left: box.x,
+                right: box.x + box.width,
+                top: box.y,
+                bottom: box.y + box.height,
+              };
+            });
+        const side = await planeBox('chart-prism-side');
+        const end = await planeBox('chart-prism-end');
+        const face = faces[index]!;
+        depths.push(side.right - side.left);
+        // The side plane leaves the face's left edge and stops short of the bar before it.
+        expect(side.right).toBe(face.left);
+        expect(side.left).toBe(face.left - depths[index]!);
+        if (index) expect(side.left).toBeGreaterThan(faces[index - 1]!.right);
+        // The end plane hangs one depth below the face's foot, under the ruler.
+        expect(end.top).toBe(face.bottom);
+        expect(end.bottom).toBe(face.bottom + depths[index]!);
+        expect(end.left).toBe(face.left - depths[index]!);
+        expect(end.right).toBe(face.right);
+        // Nothing is drawn past the face on the side the axis points to.
+        expect(Math.max(side.right, end.right)).toBeLessThanOrEqual(face.right);
+        expect(Math.min(side.top, end.top)).toBeGreaterThanOrEqual(face.top);
+        // The value above the face and the region's name under the ruler keep clear of both.
+        const [value, region] = await boxes(prisms.nth(index).locator('.chart-label'));
+        const [sideBox] = await boxes(
+          prisms.nth(index).locator('[data-zao-slot="chart-prism-side"]'),
+        );
+        const [endBox] = await boxes(
+          prisms.nth(index).locator('[data-zao-slot="chart-prism-end"]'),
+        );
+        for (const plane of [sideBox!, endBox!]) {
+          expect(apart(value!, plane)).toBe(true);
+          expect(apart(region!, plane)).toBe(true);
         }
         expect(await prismFaces(prism)).toEqual(original);
       }
@@ -933,7 +975,7 @@ test('the comparison mirrors last week on the same bins and scale', async ({ pag
       const [, now, before] = node
         .getAttribute('aria-label')!
         .replace(/,(?=\d)/g, '')
-        .match(/: (\d+) sessions this week, (\d+) last week$/)!;
+        .match(/: (\d+) sessions? this week, (\d+) last week$/)!;
       return [Number(now), Number(before)];
     }),
   );
@@ -1043,7 +1085,8 @@ test('forced colors draw prisms in system colors', async ({ page }) => {
     'stroke',
     canvasText!,
   );
-  await expect(built.locator('[data-zao-slot="chart-prism-top"]')).toHaveCSS('fill', canvas!);
+  await expect(built.locator('[data-zao-slot="chart-prism-end"]')).toHaveCSS('fill', canvas!);
+  await expect(built.locator('[data-zao-slot="chart-prism-side"]')).toHaveCSS('fill', canvas!);
   await expect(
     prism.locator('[data-zao-prism][data-state="rest"] [data-zao-slot="chart-prism-face"]').first(),
   ).toHaveCSS('fill', 'none');
@@ -1103,4 +1146,85 @@ test('the ring is drawn at twice its Card size on its own page, with the same 10
   await page.goto('/components/card');
   const card = (await page.locator('[data-zao-slot="storage-chart"]').first().boundingBox())!;
   expect([Math.round(card.width), Math.round(card.height)]).toEqual([128, 128]);
+});
+
+/* Dec 14: the chart wall's fit, counted readouts, and the prism notes' column. */
+
+test('every chart on the chart wall fits its plate, with no sideways scroll', async ({
+  browser,
+  baseURL,
+}) => {
+  // 1440 and wider put two plates on a row, each narrower than a chart's first drawing.
+  for (const width of [390, 1440, 1920]) {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 900 } });
+    try {
+      await page.goto('/gallery/charts');
+      const plates = page.locator('.gallery-plate');
+      await expect(plates).toHaveCount(6);
+      for (const plate of await plates.all()) {
+        await plate.scrollIntoViewIfNeeded();
+        // A plate arrives as its drawing, then builds: measure the built chart.
+        await expect(plate.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 10_000 });
+      }
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+      const spills = await plates.evaluateAll((nodes) =>
+        nodes.flatMap((plate) => {
+          const stage = plate.querySelector('.gallery-stage')!.getBoundingClientRect();
+          const card = plate.querySelector('.gallery-demo')!.getBoundingClientRect();
+          const inside = (box: DOMRect) =>
+            box.left >= stage.left - 0.5 &&
+            box.right <= stage.right + 0.5 &&
+            box.top >= stage.top - 0.5 &&
+            box.bottom <= stage.bottom + 0.5;
+          // The card, and every label drawn on it, stays on the card's plate.
+          const escaped = [...plate.querySelectorAll('.gallery-demo text, .gallery-demo span')]
+            .map((node) => node.getBoundingClientRect())
+            .filter((box) => box.width > 0 && (box.left < card.left || box.right > card.right));
+          return inside(card) && escaped.length === 0
+            ? []
+            : [`${(plate as HTMLElement).dataset.plate}: ${Math.round(card.width)}px card`];
+        }),
+      );
+      expect(spills).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  }
+});
+
+test('a count of one is written in the singular', async ({ page }) => {
+  // Thursday 22:00 holds one event in the static week.
+  const heatmap = await openChart(page, 'heatmap');
+  await heatmap.locator('[data-zao-slot="chart-datum"][tabindex="0"]').focus();
+  for (let day = 0; day < 3; day += 1) await page.keyboard.press('ArrowDown');
+  for (let hour = 0; hour < 22; hour += 1) await page.keyboard.press('ArrowRight');
+  await expect(heatmap.locator('[data-zao-slot="chart-readout"]')).toHaveText(
+    'thu 22:00 · 1 event',
+  );
+  for (const slug of ['heatmap', 'histogram', 'bar'] as const) {
+    const figure = slug === 'heatmap' ? heatmap : await openChart(page, slug);
+    const names = await figure
+      .locator('[data-zao-slot="chart-datum"]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label') ?? ''));
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((name) => /(^|\D)1 (events|sessions|calls)\b/.test(name))).toEqual([]);
+  }
+});
+
+test('the prism form’s notes sit under its chart, in the content column', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/charts/bar');
+  const section = formSection(page, 'prism');
+  const [study] = await boxes(section.locator('[data-preview-style]'));
+  const [notes] = await boxes(section.locator('ul'));
+  const [heading] = await boxes(section.locator('h2'));
+  expect(notes!.left).toBe(study!.left);
+  expect(notes!.top).toBeGreaterThan(study!.bottom);
+  expect(notes!.left).toBeGreaterThan(heading!.right - heading!.width);
+  // Wide enough to read: more than the label column it used to fall into.
+  expect(notes!.width).toBeGreaterThan(400);
 });

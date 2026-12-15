@@ -90,7 +90,7 @@ Sources: [implementation and props](../../packages/react/src/components/table.ts
 
 There is no package sorting, selection store, fetch, empty, error, disabled, read-only, or invalid state. The `drawing` prop only paints host-supplied placeholder or last-known rows; it does not load data. Native controls placed in cells own their own disabled/focus behavior. A host-supplied empty-state row can span the actual columns; no automatic empty copy or skeleton is created.
 
-The D10 docs status treatment keeps each word visible with a supplementary decorative glyph: Check/Ready, Play/Running, WarningTriangle/Needs review, Prohibition/Blocked. All use default ink, no status color or animation. The specimen's `status` slot is docs-owned and is therefore absent from the package metadata.
+The D10 docs status treatment keeps each word visible with a supplementary decorative glyph: Check/Ready, Play/Running, WarningTriangle/Needs review, Prohibition/Blocked. All use default ink, no status color or animation. The specimen's `status` slot is docs-owned and is therefore absent from the package metadata. Its word sits on the row's baseline (Dec 14): the word, not the glyph's box, sets the cell's baseline.
 
 ## Interaction
 
@@ -131,7 +131,7 @@ Table authors no sorting, selection, or row travel. Resting frame planes, rules,
 
 Composed Button/Menu actions retain their separately approved motion and reduced-motion paths. A Table action does not make the Table frame dip like Card. Native horizontal scrolling is available through the named scroll region; no scroll hijacking or scripted snap behavior is authored.
 
-Reduced motion swaps drawing and built treatment immediately. Forced colors keep the frame and guidelines in CanvasText while decorative planes drop; native semantics, focus outlines, and browser/system color adjustment remain. The docs checkbox utility explicitly restores system-colored checked/mixed marks. Table itself defines no special status-color mapping, facet, or translucent material fallback.
+Reduced motion swaps drawing and built treatment immediately. Forced colors keep the frame and guidelines in CanvasText while decorative planes drop; native semantics, focus outlines, and browser/system color adjustment remain. The docs checkbox utility explicitly restores system-colored checked/mixed marks; an unchecked box draws its boundary in `border-field` (Dec 14), since it is known by its boundary alone. Table itself defines no special status-color mapping, facet, or translucent material fallback.
 
 ## Accessibility
 
@@ -184,6 +184,7 @@ From [BRIEF.md](../../BRIEF.md#current-design-direction-quiet-construction), unc
 | Oct 10 D10, [status B decision](../plans/2026-10-improvement/decision-drafts/table-status-b.md)          | Written statuses plus distinct decorative Iconoir glyphs, default ink, no animation; retain frame/rule paint and regression coverage. | Source scope, summarized: no state depends on color/motion; preserve native sorting, selection, scrolling and stationary rows. This draft has no separate Reason field and is not yet in BRIEF. |
 | Oct 10 D9, [height decision](../plans/2026-10-improvement/decision-drafts/default-height-c.md)           | Shared default controls are 34px; Table's explicit small toolbar remains 28px.                                                        | Source reason, summarized: preserve approved Button geometry and meaningful density choices.                                                                                                    |
 | Oct 11 V2/V3, [finish decisions](../plans/2026-10-finish/decision-drafts.md)                             | Shared frame drawing uses banded planes and surface rest depth, without changing native layout.                                       | Source reasons, summarized: describe depth without blur and make resting construction visible.                                                                                                  |
+| Dec 14, craft pass gate (Yankun) (free fixes)                                                            | An unchecked `table-checkbox` takes `border-field`; the docs status word sits on its row's baseline.                                  | Source reason (summary): the empty box fell under 3:1 on the row, and the glyph lifted the status word above its row's text.                                                                    |
 
 Spec scope note: D10 resolves only the status choice. The Table request, host-owned sorting/selection, and measured-usability claims retain their actual status; the finish authorization does not approve a new table interaction system. Source text remains in place for the separate approval migration.
 

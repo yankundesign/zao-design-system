@@ -702,6 +702,22 @@ test('pending Stop keeps its control busy until host confirmation and preserves 
   await send.click();
   await expect(send).toBeDisabled();
   await expect(send).toHaveAttribute('aria-busy', 'true');
+  // A sent request stays down: seated on its base in the pressed seal fill, not the disabled look.
+  await expect
+    .poll(() =>
+      send.evaluate((node) => {
+        const style = getComputedStyle(node);
+        const read = (name: string) => style.getPropertyValue(name).trim();
+        return {
+          seated:
+            Number.parseFloat(read('--zao-plane-rest')) > 0 &&
+            Number.parseFloat(read('--zao-face-offset')) ===
+              -Number.parseFloat(read('--zao-plane-rest')),
+          pressedFill: read('--button-face-fill') === read('--zao-color-accent-solid-hover'),
+        };
+      }),
+    )
+    .toEqual({ seated: true, pressedFill: true });
   await expect(input).toBeEnabled();
   await expect(form.getByRole('button', { name: 'Attach files', exact: true })).toBeEnabled();
   await expect(form.getByText(/^(Sending|Responding|Stopping)[….]*$/)).toHaveCount(0);

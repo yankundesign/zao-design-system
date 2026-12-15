@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Button, Card } from '@zao/react';
+import { Check } from 'iconoir-react';
 import { StorageRingStudy } from './storage-ring-study';
 
 /** A grounded content card with one measurement and a joined bottom action row. */
@@ -20,8 +21,9 @@ export function CardSpecimen({
             <h3 className="type-heading">North workspace</h3>
             <span className="type-caption figures-id text-muted">Workspace / 001</span>
           </div>
-          <span className="status inline-flex items-center gap-1 type-caption text-success">
-            <i aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-pill bg-success" />
+          {/* A written status with a decorative glyph in the default ink, as in Table (D10). */}
+          <span className="status inline-flex items-center gap-1 type-caption text-default">
+            <Check className="size-4 shrink-0" aria-hidden="true" focusable="false" />
             Operational
           </span>
         </div>

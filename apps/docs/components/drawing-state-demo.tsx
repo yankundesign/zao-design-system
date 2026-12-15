@@ -36,8 +36,8 @@ export function TableDrawingStates() {
       </h2>
       <div className="grid min-w-0 gap-4">
         <p className="max-w-2xl type-body text-muted">
-          Local simulation. Keep the last-known rows while data arrives; pass placeholder rows with
-          the expected shape when there is no prior content.
+          Simulated. Keep the last rows while data arrives. With no earlier rows, pass placeholders
+          of the expected shape.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" onClick={load} disabled={drawing}>

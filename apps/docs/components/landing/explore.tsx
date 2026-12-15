@@ -44,7 +44,7 @@ export function Explore() {
       data-landing-section="explore"
       className="landing-section flex flex-col gap-6"
     >
-      <h2 id="landing-explore-heading" className="type-title">
+      <h2 id="landing-explore-heading" className="type-display">
         Explore ZAO
       </h2>
       <ul className="landing-explore grid min-w-0 gap-4">

@@ -15,6 +15,15 @@
   margin-inline: auto;
 }
 
+/*
+ * The header's preferences use the small control size (28px), so with the track's own padding and
+ * stroke they stand as tall as a default control and the brand is not outweighed.
+ */
+.docs-finish-switch .tabs-tab {
+  block-size: calc(var(--zao-space-1) * 7);
+  padding-inline: var(--zao-space-2);
+}
+
 /* Three shared-height rows, a separator, frame padding/borders, and joint/focus clearance. */
 .docs-menu-preview [data-zao-specimen='menu'] > [data-zao-component='menu'] {
   margin-block: calc(
@@ -49,6 +58,12 @@
 
   /* Table scrolls horizontally; an unused vertical gutter would shorten its ledger rules. */
   :where(.docs-shell [data-zao-component='table'] > [data-zao-slot='scroll-area']) {
+    scrollbar-gutter: auto;
+  }
+
+  /* A popup's rows and separators reach both edges of its frame; a reserved gutter stopped
+   * them short on one side under classic scrollbars. */
+  :where(.docs-shell [data-zao-slot='popup'] [class~='overflow-y-auto']) {
     scrollbar-gutter: auto;
   }
 

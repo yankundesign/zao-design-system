@@ -44,7 +44,7 @@ export function ApprovalGateHoldSpecimen() {
             setConfirmed(null);
           }}
         >
-          Reset both
+          Reset both requests
         </Button>
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
@@ -63,7 +63,7 @@ export function ApprovalGateHoldSpecimen() {
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           <p className="type-caption text-muted">
-            Dialog. A press asks once more. A hold falls back to this with reduced motion.
+            Dialog. A press asks once more. With reduced motion, a hold uses this too.
           </p>
           <ApprovalGate
             {...request}

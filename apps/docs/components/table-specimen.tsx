@@ -78,7 +78,8 @@ export function RequestStatus({ status }: { status: RequestRecord['status'] }) {
         aria-hidden="true"
         focusable="false"
       />
-      <span>{status}</span>
+      {/* The word carries the status's baseline, so it sits on the row's. */}
+      <span className="self-baseline">{status}</span>
     </span>
   );
 }

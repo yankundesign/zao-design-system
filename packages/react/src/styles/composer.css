@@ -161,19 +161,27 @@
     background-color var(--zao-motion-duration-lift) var(--zao-motion-easing-lift);
 }
 
-[data-zao-component='composer'] .composer-submit {
+/* Send and Stop are one control. IconButton puts the class on its wrapper, so these rules name
+ * the native button inside it. */
+[data-zao-component='composer'] .composer-submit > [data-zao-component='button'] {
   transition-property: --zao-plane-rest, --zao-face-offset;
   transition-duration: var(--zao-motion-duration-lift);
   transition-timing-function: var(--zao-motion-easing-lift);
 }
 
-[data-zao-component='composer'] .composer-submit:disabled:not([aria-busy]) {
+[data-zao-component='composer']
+  .composer-submit
+  > [data-zao-component='button']:disabled:not([aria-busy]) {
   transition-duration: var(--zao-motion-duration-lift);
   transition-timing-function: var(--zao-motion-easing-exit);
 }
 
+/* A sent request: the face stays on its base in the pressed seal fill until the host answers,
+ * then the same control rises as Stop. It is disabled only to block a second send, so it keeps
+ * its ink; a Send with no draft has no aria-busy and keeps the disabled look. */
 [data-zao-component='composer'][data-zao-pending]
-  .composer-submit[data-zao-action='send'][aria-busy] {
+  .composer-submit
+  > [data-zao-component='button'][data-zao-action='send'][aria-busy] {
   --zao-plane-rest: var(--zao-depth-rest-control);
   --zao-face-offset: calc(-1 * var(--zao-plane-rest));
   --button-fill: var(--zao-color-accent-solid-hover);
@@ -185,7 +193,9 @@
   transition-timing-function: var(--zao-motion-easing-seat);
 }
 
-[data-zao-component='composer'] .composer-submit[data-zao-action='stop'][aria-busy] {
+[data-zao-component='composer']
+  .composer-submit
+  > [data-zao-component='button'][data-zao-action='stop'][aria-busy] {
   --zao-plane-rest: var(--zao-depth-rest-control);
   --zao-face-offset: calc(-1 * var(--zao-plane-rest));
   --button-fill: var(--zao-color-bg-active);
@@ -196,13 +206,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-zao-component='composer'] .composer-submit {
+  [data-zao-component='composer'] .composer-submit > [data-zao-component='button'] {
     transition: none;
   }
 
   [data-zao-component='composer'][data-zao-pending]
-    .composer-submit[data-zao-action='send'][aria-busy],
-  [data-zao-component='composer'] .composer-submit[data-zao-action='stop'][aria-busy] {
+    .composer-submit
+    > [data-zao-component='button'][data-zao-action='send'][aria-busy],
+  [data-zao-component='composer']
+    .composer-submit
+    > [data-zao-component='button'][data-zao-action='stop'][aria-busy] {
     --zao-face-offset: 0px;
   }
 

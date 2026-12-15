@@ -158,15 +158,29 @@ export function paintField(
 }
 
 /**
- * Paints the tile once the mono face has loaded and sets it on `host` as `--landing-field`,
- * with its size as `--landing-field-width` and `--landing-field-height`. Grounds inside the
- * host use it as a mask.
+ * The grounds that draw the field, as landing.css names them. A ground added there is added here.
+ */
+const fieldGrounds = [
+  '.landing-hero .exploded-stage::before',
+  '.landing-window-conversation::before',
+  '.landing-sequence-ground::before',
+];
+
+/**
+ * Paints the tile once the mono face has loaded and hands it to the grounds inside `host` as
+ * `--landing-field`, with its size as `--landing-field-width` and `--landing-field-height`. Each
+ * ground uses it as a mask.
+ *
+ * The three properties are declared on the grounds themselves, in a stylesheet of one rule. Set
+ * on the host they were inherited, and the tile's arrival restyled every element of the landing
+ * (about 4,500) to reach the handful that draw it.
  */
 export function useCharacterField(host: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const element = host.current;
     if (!element || typeof document === 'undefined') return;
     let url: string | null = null;
+    let sheet: CSSStyleSheet | null = null;
     let cancelled = false;
     const family =
       getComputedStyle(element).getPropertyValue('--zao-font-family-mono').trim() || 'monospace';
@@ -186,17 +200,19 @@ export function useCharacterField(host: RefObject<HTMLElement | null>) {
         canvas.toBlob((blob) => {
           if (!blob || cancelled) return;
           url = URL.createObjectURL(blob);
-          element.style.setProperty('--landing-field', `url("${url}")`);
-          element.style.setProperty('--landing-field-width', `${fieldTile.width}px`);
-          element.style.setProperty('--landing-field-height', `${fieldTile.height}px`);
+          sheet = new CSSStyleSheet();
+          sheet.replaceSync(
+            `${fieldGrounds.map((ground) => `[data-landing] ${ground}`).join(', ')} { --landing-field: url("${url}"); --landing-field-width: ${fieldTile.width}px; --landing-field-height: ${fieldTile.height}px; }`,
+          );
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
         });
       });
 
     return () => {
       cancelled = true;
-      element.style.removeProperty('--landing-field');
-      element.style.removeProperty('--landing-field-width');
-      element.style.removeProperty('--landing-field-height');
+      if (sheet) {
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter((item) => item !== sheet);
+      }
       if (url) URL.revokeObjectURL(url);
     };
   }, [host]);

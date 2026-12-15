@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Card } from '@zao/react';
 import { BarChart } from '../charts/bar-chart';
@@ -9,6 +9,7 @@ import { HistogramChart } from '../charts/histogram-chart';
 import { LineChart } from '../charts/line-chart';
 import { PrismBarChart } from '../charts/prism-bar-chart';
 import { StorageRingStudy } from '../storage-ring-study';
+import { PlateArmed } from './plates';
 import type { PlateDefinition } from './plates';
 
 /** Every chart plate arrives as its drawing, then builds when its readings land (wave 1, C3). */
@@ -16,10 +17,13 @@ const arrivalMs = 1200;
 
 function useArrival() {
   const [drawing, setDrawing] = useState(true);
+  // Off screen, the plate waits to be seen before its readings land (Nov 12).
+  const armed = useContext(PlateArmed);
   useEffect(() => {
+    if (!armed) return;
     const timer = window.setTimeout(() => setDrawing(false), arrivalMs);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [armed]);
   return drawing;
 }
 

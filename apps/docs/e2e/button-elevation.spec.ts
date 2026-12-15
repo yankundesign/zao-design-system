@@ -189,6 +189,7 @@ async function expectContinuousSide(
         height: shell.height,
       },
       rest,
+      hairline: parseFloat(css.getPropertyValue('--zao-stroke-hairline')),
       x: plane('::before'),
       y: plane('::after'),
     };
@@ -210,7 +211,7 @@ async function expectContinuousSide(
     expect(plane.content).not.toBe('none');
     expect(plane.pointerEvents).toBe('none');
     const coordinates = plane.clip.match(/calc\([^)]*\)|[-+]?\d*\.?\d+(?:e[-+]?\d+)?(?:px|%)/gi);
-    expect(coordinates).toHaveLength(8);
+    expect(coordinates).toHaveLength(12);
     return coordinates!.map((coordinate, index) => {
       const axis = index % 2 === 0 ? plane.width : plane.height;
       const origin = index % 2 === 0 ? plane.x : plane.y;
@@ -225,12 +226,35 @@ async function expectContinuousSide(
     });
   };
   const { face, base } = state;
-  // Today's axis runs up and to the right, so the planes show on the left and bottom.
+  // The planes run a hairline under a lifted face, so no two anti-aliased edges meet in the
+  // open; seated, there is nothing to run under.
+  const under = Math.min(state.hairline, face.x - base.x);
+  expect(under).toBeGreaterThanOrEqual(0);
+  // Today's axis runs up and to the right, so the planes show on the left and bottom. The
+  // first plane runs square to the base's edge where the second joins it, and is pulled in at
+  // its open end; the second, painted over it, keeps the true diagonal at both ends.
   const expected = {
-    x: [face.x, face.y, face.x, face.y + face.height, base.x, base.y + base.height, base.x, base.y],
+    x: [
+      face.x,
+      face.y,
+      face.x + under,
+      face.y + under,
+      face.x + under,
+      base.y + base.height,
+      face.x + under,
+      base.y + base.height,
+      base.x,
+      base.y + base.height,
+      base.x,
+      base.y,
+    ],
     y: [
       face.x,
       face.y + face.height,
+      face.x,
+      face.y + face.height - under,
+      face.x + face.width - under,
+      face.y + face.height - under,
       face.x + face.width,
       face.y + face.height,
       base.x + base.width,
@@ -239,6 +263,14 @@ async function expectContinuousSide(
       base.y + base.height,
     ],
   };
+  // The planes are drawn from a box under the face, so the joint between their inner paint and
+  // their outer spreads never shows beside it.
+  for (const which of ['x', 'y'] as const) {
+    expect(state[which].x).toBeGreaterThan(state.shell.x);
+    expect(state[which].y).toBeGreaterThan(state.shell.y);
+    expect(state[which].x + state[which].width).toBeLessThan(state.shell.x + state.shell.width);
+    expect(state[which].y + state[which].height).toBeLessThan(state.shell.y + state.shell.height);
+  }
   for (const which of ['x', 'y'] as const) {
     for (const [index, coordinate] of corners(state[which]).entries()) {
       expect(coordinate, `${which} plane point ${index}`).toBeCloseTo(expected[which][index]!, 2);

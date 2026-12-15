@@ -84,7 +84,7 @@ export function MotionDemo({
   );
   const [speed, setSpeed] = useState(1);
   const [enabled, setEnabled] = useState(false);
-  const [result, setResult] = useState('Use the specimens to inspect their response.');
+  const [result, setResult] = useState('Press, toggle or open a specimen.');
   const [copyStatus, setCopyStatus] = useState('');
   const overrides = Object.fromEntries([
     ...motionRoles.flatMap((role) => [
@@ -132,8 +132,7 @@ export function MotionDemo({
           Inspect the response
         </h2>
         <p className="type-body text-muted">
-          Use the real controls, then slow playback or edit a role. Values apply only to the
-          specimens below. Reset restores the published values.
+          Use the controls, then slow playback or edit a role. Reset restores the published values.
         </p>
         <label htmlFor={speedId} className="type-label font-medium">
           Playback speed
@@ -222,10 +221,8 @@ export function MotionDemo({
           Try role values
         </h2>
         <p className="max-w-2xl type-body text-muted">
-          Su derives its role values (finish plan, Oct 11): lift and slide take grade 7, 157.5ms;
-          reveal takes grade 5, 198ms; seat and reveal exit stay at 80ms. Lift, slide and reveal
-          enter on the 举折 curve, reveal exit leaves on it, and seat keeps the standard curve.
-          Changes here are local previews and need a separate approval to become published values.
+          Lift and Slide take grade 7, 157.5ms. Reveal takes grade 5, 198ms. Seat and Reveal exit
+          take 80ms. Edits here change only this page.
         </p>
         <div className="grid min-w-0 gap-6 lg:grid-cols-2">
           {motionRoles.map((role) => {
@@ -300,8 +297,7 @@ export function MotionDemo({
           Copy values for review
         </h2>
         <p className="type-body text-muted">
-          This output contains the unscaled role values. Playback speed is an inspection setting.
-          Send any new values back for a separate review.
+          Role values at 1× speed, ready to paste into a review.
         </p>
         <label className="flex min-w-0 flex-col gap-2 type-label">
           Role values

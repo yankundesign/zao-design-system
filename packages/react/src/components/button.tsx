@@ -53,7 +53,9 @@ const sizeClasses: Record<ButtonSize, string> = {
 /**
  * The pending mark: eight hairline ticks, one per motion grade, that fill in eight steps per
  * loading duration and start again. The ticks are a pixel wide and two apart in a box of any
- * size. Only transforms move, so the mark keeps stepping while the page is busy.
+ * size. Only transforms move, so the mark keeps stepping while the page is busy. A Button with
+ * no icon keeps its label and draws the same ticks a fen apart, as one row on the lower edge
+ * of its seated face.
  */
 export function LoadingIndicator() {
   return (
@@ -283,15 +285,8 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
                     )}
                   </span>
                 )}
-                <span
-                  data-zao-slot="button-label"
-                  className={[
-                    'inline-flex items-center gap-2',
-                    loading && spinnerSlot === 'label' ? 'opacity-0' : undefined,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                >
+                {/* The label stays while the action is pending: a button keeps its name. */}
+                <span data-zao-slot="button-label" className="inline-flex items-center gap-2">
                   {children}
                 </span>
                 {TrailingIcon && (
@@ -329,13 +324,9 @@ export const Button = forwardRef<HTMLElement, ButtonProps>(function Button(
                 </span>
               )}
               {loading && spinnerSlot === 'label' && (
-                <span
-                  data-zao-slot="loading-overlay"
-                  className="absolute inset-0 flex items-center justify-center"
-                >
-                  <span className="button-visual">
-                    <LoadingIndicator />
-                  </span>
+                // With no icon to stand in for, the ticks run along the face's lower edge.
+                <span data-zao-slot="loading-overlay" className="button-loading-row">
+                  <LoadingIndicator />
                 </span>
               )}
             </>

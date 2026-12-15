@@ -337,9 +337,10 @@ export function ConversationSpecimen() {
           <p className="type-caption text-muted">North workspace</p>
         </header>
         <Conversation.Root aria-label="North workspace conversation" announcement={announcement}>
+          {/* No block padding on the viewport: the list carries the inset, so the scroll eaves sit
+              on the viewport's own edges and no line shows past them (Dec 14). */}
           <Conversation.Viewport
             style={{ height: 'calc(var(--zao-space-20) * 5)', maxHeight: '65dvh' }}
-            className="py-2"
           >
             <Conversation.List>
               {messages.map((message) => (

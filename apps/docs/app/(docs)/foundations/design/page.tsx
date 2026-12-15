@@ -12,7 +12,7 @@ export default async function DesignPage() {
   return (
     <div className="flex flex-col gap-10">
       <header className="flex max-w-2xl flex-col gap-3">
-        <h1 className="type-title">Design notes</h1>
+        <h1 className="type-display">Design notes</h1>
         <p className="type-body text-muted">
           Quiet instrument is the chosen direction for Su. Read its intent, component decisions, and
           what to judge as the style develops.

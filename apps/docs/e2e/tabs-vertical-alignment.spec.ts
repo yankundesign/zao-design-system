@@ -358,7 +358,8 @@ for (const paint of paints)
         await expect(security).toHaveAttribute('aria-selected', 'false');
         await expect(security).toHaveCSS('outline-style', 'solid');
         await expect(security).toHaveCSS('outline-width', '2px');
-        await expect(security).toHaveCSS('outline-offset', '2px');
+        // Dec 14: the outline sits a fen inside the tab's own cell, clear of the rail.
+        await expect(security).toHaveCSS('outline-offset', '-4px');
         await settle(list);
         expect((await box(security.locator('[data-zao-slot="tick"]'))).width).toBe(
           values.extendedTick,
@@ -658,7 +659,8 @@ for (const paint of paints)
         await expect(profile).toHaveAttribute('aria-selected', 'true');
         await expect(security).toHaveCSS('outline-style', 'solid');
         await expect(security).toHaveCSS('outline-width', '2px');
-        await expect(security).toHaveCSS('outline-offset', '2px');
+        // Dec 14: the outline sits a fen inside the tab's own cell, clear of the rail.
+        await expect(security).toHaveCSS('outline-offset', '-4px');
         expect(await security.evaluate((node) => getComputedStyle(node).outlineColor)).not.toBe(
           system.canvas,
         );

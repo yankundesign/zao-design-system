@@ -11,7 +11,7 @@ export default async function PartsPage() {
   const markdown = await readFile(resolve(process.cwd(), '../../docs/parts.md'), 'utf8');
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <h1 className="type-title">Parts</h1>
+      <h1 className="type-display">Parts</h1>
       <PartsInventory markdown={markdown} />
     </div>
   );
