@@ -796,16 +796,13 @@ test('in RTL a shortcut sits at the trailing edge and its keys keep their order'
   const redo = specimen.getByRole('menuitem', { name: 'Redo', exact: true });
   const shortcut = redo.locator('[data-zao-slot="shortcut"]');
   await expect(shortcut.locator('bdi')).toHaveAttribute('dir', 'ltr');
-  const order = await shortcut.locator('bdi').evaluate((node) => {
-    // Each key's left edge, in the order the keys are written.
-    const text = node.firstChild!;
-    const range = document.createRange();
-    return Array.from(node.textContent!, (_, index) => {
-      range.setStart(text, index);
-      range.setEnd(text, index + 1);
-      return range.getBoundingClientRect().left;
-    });
-  });
+  // Each key is its own cap (Dec 18): their left edges, in the order the keys are written.
+  const keys = shortcut.locator('bdi [data-zao-slot="key"]');
+  await expect(keys).toHaveCount(Array.from((await shortcut.textContent())!).length);
+  const order = await keys.evaluateAll((caps) =>
+    caps.map((cap) => cap.getBoundingClientRect().left),
+  );
+  expect(order.length).toBeGreaterThan(1);
   expect(order).toEqual([...order].sort((a, b) => a - b));
   const edges = await redo.evaluate((item) => {
     const keys = item.querySelector('[data-zao-slot="shortcut"]')!.getBoundingClientRect();

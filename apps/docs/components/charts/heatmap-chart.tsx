@@ -59,6 +59,7 @@ export function HeatmapChart({
   const legendY = gridBottom + 40;
   const height = legendY + (wrapLegend ? 28 : 8);
   const active = inspection.active;
+  const activeHour = active === null ? null : active % 24;
 
   let peak = { day: 0, hour: 0, value: -1 };
   let total = 0;
@@ -188,6 +189,7 @@ export function HeatmapChart({
                     x={left - 8}
                     y={top + day * pitch + cell / 2 + 4}
                     anchor="end"
+                    strong={active !== null && Math.floor(active / 24) === day}
                   >
                     {name}
                   </ChartLabel>
@@ -246,11 +248,29 @@ export function HeatmapChart({
                 stroke="var(--zao-color-fg-default)"
                 strokeWidth="1.5"
               />
-              {[0, 6, 12, 18].map((hour) => (
-                <ChartLabel key={hour} x={left + hour * pitch} y={gridBottom + 14} anchor="start">
-                  {String(hour).padStart(2, '0')}
+              {/* The inspected cell is registered on both scales (Dec 18): its weekday and its
+                  hour step to ink. An hour between the printed ones is written in at its own
+                  column, and a printed hour it would crowd gives way while it is read. */}
+              {[0, 6, 12, 18].map((hour) =>
+                activeHour !== null &&
+                activeHour !== hour &&
+                Math.abs(activeHour - hour) < 3 ? null : (
+                  <ChartLabel
+                    key={hour}
+                    x={left + hour * pitch}
+                    y={gridBottom + 14}
+                    anchor="start"
+                    strong={activeHour === hour}
+                  >
+                    {String(hour).padStart(2, '0')}
+                  </ChartLabel>
+                ),
+              )}
+              {activeHour !== null && activeHour % 6 !== 0 && (
+                <ChartLabel x={left + activeHour * pitch} y={gridBottom + 14} anchor="start" strong>
+                  {String(activeHour).padStart(2, '0')}
                 </ChartLabel>
-              ))}
+              )}
               <g data-zao-slot="chart-legend">
                 {activitySteps.map((bound, step) => (
                   <g key={bound}>
