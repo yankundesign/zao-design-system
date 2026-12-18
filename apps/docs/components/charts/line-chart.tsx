@@ -91,6 +91,10 @@ export function LineChart({
   const eventAt = (index: number) => events.find((event) => event.index === index);
   const forecastAt = (index: number) =>
     index > last ? (projected?.values[index - last - 1] ?? null) : null;
+  const reading =
+    active === null ? null : active > last ? forecastAt(active) : (current[active] ?? null);
+  // A printed scale step within a caption's height of the inspected reading gives way to it.
+  const crowds = (step: number) => reading !== null && Math.abs(y(reading) - y(step)) < 14;
 
   let trace = '';
   current.forEach((value, index) => {
@@ -237,17 +241,35 @@ export function LineChart({
                 y2={crisp(y(value))}
                 stroke="var(--zao-color-border-subtle)"
               />
-              {!drawing && (
+              {!drawing && !crowds(value) && (
                 <ChartLabel x={left - 8} y={y(value) + 4} anchor="end">
                   {value}
                 </ChartLabel>
               )}
             </g>
           ))}
-          {!drawing && (
+          {!drawing && !crowds(0) && (
             <ChartLabel x={left - 8} y={baseline + 4} anchor="end">
               0
             </ChartLabel>
+          )}
+          {/* The inspected reading is registered on the value scale (Dec 18): a tick at its
+              height and its number in ink, where a printed step it would crowd gives way. */}
+          {!drawing && reading !== null && (
+            <g data-zao-slot="chart-scale-reading">
+              <line
+                data-chart-ink="data"
+                x1={left - 5}
+                x2={left}
+                y1={crisp(y(reading))}
+                y2={crisp(y(reading))}
+                stroke="var(--zao-color-fg-default)"
+                strokeWidth="1"
+              />
+              <ChartLabel x={left - 8} y={y(reading) + 4} anchor="end" strong>
+                {reading}
+              </ChartLabel>
+            </g>
           )}
           {!drawing &&
             current.map((value, index) =>

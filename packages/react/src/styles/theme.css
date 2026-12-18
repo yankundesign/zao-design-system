@@ -787,6 +787,17 @@
   & .zao-plan-detail {
     margin-block-start: var(--zao-space-0-5);
   }
+  /* The trailing column: the status, and under it the step's measured reading (Dec 18), on the
+   * detail's line. Both end on the row's trailing edge. */
+  & .zao-plan-trailing {
+    display: grid;
+    grid-column: 3;
+    justify-items: end;
+    row-gap: var(--zao-space-0-5);
+  }
+  & .zao-plan-step-reading {
+    white-space: nowrap;
+  }
   & .zao-plan-status {
     display: inline-flex;
     align-items: center;
@@ -2153,6 +2164,57 @@
       outline-color: Highlight;
       forced-color-adjust: none;
     }
+  }
+}
+
+/* Keycaps (Dec 18): each key of a shortcut is its own small cap (`keycap`), a hairline face with
+ * a heavier lower edge, as a key reads from above. The caps are a fen apart, at least as wide as
+ * they are tall, and never change size. On Menu's navigated row the legend takes the default
+ * ink. `keycap` also marks a key named in a hint, on a `kbd` in mono caption type. */
+@utility menu-shortcut {
+  color: var(--zao-color-fg-muted);
+
+  [data-zao-slot='item'][data-disabled] & {
+    color: var(--zao-color-fg-disabled);
+  }
+  [data-zao-slot='popup']:not([data-ending-style])
+    [data-zao-slot='item'][data-highlighted]:not([data-disabled])
+    &,
+  [data-zao-slot='popup'][data-ending-style]
+    [data-zao-slot='item'][data-zao-exit-highlighted]:not([data-disabled])
+    & {
+    color: var(--zao-color-fg-default);
+    @media (forced-colors: active) {
+      color: HighlightText;
+    }
+  }
+}
+
+@utility menu-shortcut-keys {
+  display: inline-flex;
+  gap: var(--zao-space-1);
+}
+
+@utility keycap {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--zao-space-5);
+  block-size: var(--zao-space-5);
+  border: var(--zao-stroke-hairline) solid var(--zao-color-border-default);
+  border-block-end-color: var(--zao-color-border-strong);
+  padding-inline: var(--zao-space-1);
+  background-color: var(--zao-color-bg-surface);
+  box-shadow: 0 var(--zao-stroke-hairline) 0 var(--zao-color-border-strong);
+  font: inherit;
+  line-height: 1;
+  color: inherit;
+
+  @media (forced-colors: active) {
+    border-color: currentColor;
+    background-color: transparent;
+    box-shadow: none;
   }
 }
 

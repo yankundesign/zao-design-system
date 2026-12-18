@@ -18,7 +18,37 @@
     border: var(--zao-stroke-hairline) solid var(--zao-color-border-field);
     padding: 0;
     cursor: pointer;
-    background: var(--zao-well-face);
+    /* Position marks (Dec 18): a stroke at the leading end and an open square at the trailing
+     * end, printed on the channel floor. The face always covers one of them, so the vacated end
+     * names the state without relying on the fill: the stroke shows when on, the square when
+     * off. Each sits midway between the housing and the face's nearest edge. Paint only. */
+    --switch-mark: var(--zao-color-fg-muted);
+    --switch-mark-near: left;
+    --switch-mark-far: right;
+    --switch-mark-stroke: var(--zao-stroke-hairline);
+    --switch-mark-on: linear-gradient(var(--switch-mark), var(--switch-mark));
+    --switch-mark-square: var(--zao-space-1-5);
+    --switch-mark-square-inset: var(--zao-space-2);
+    --switch-mark-square-far: calc(var(--zao-space-2) - var(--zao-stroke-hairline));
+    background-color: var(--zao-well-face);
+    background-image:
+      var(--switch-mark-on), var(--switch-mark-on), var(--switch-mark-on), var(--switch-mark-on),
+      var(--switch-mark-on);
+    background-repeat: no-repeat;
+    background-position:
+      var(--switch-mark-near) var(--zao-space-2) center,
+      var(--switch-mark-far) var(--switch-mark-square-far) top var(--switch-mark-square-inset),
+      var(--switch-mark-far) var(--switch-mark-square-far) bottom var(--switch-mark-square-inset),
+      var(--switch-mark-far)
+        calc(var(--switch-mark-square-far) + var(--switch-mark-square) - var(--switch-mark-stroke))
+        center,
+      var(--switch-mark-far) var(--switch-mark-square-far) center;
+    background-size:
+      var(--switch-mark-stroke) var(--zao-space-2),
+      var(--switch-mark-square) var(--switch-mark-stroke),
+      var(--switch-mark-square) var(--switch-mark-stroke),
+      var(--switch-mark-stroke) var(--switch-mark-square),
+      var(--switch-mark-stroke) var(--switch-mark-square);
     transition:
       --zao-face-offset var(--zao-motion-duration-seat) var(--zao-motion-easing-seat),
       background-color var(--zao-motion-duration-fast) var(--zao-motion-easing-standard),
@@ -29,10 +59,13 @@
   .switch-construction[data-checked] {
     --switch-position: var(--switch-travel);
     --zao-well-face: var(--zao-color-accent-solid);
+    --switch-mark: var(--zao-color-fg-on-accent);
     border-color: var(--zao-color-accent-border);
   }
 
   .switch-construction:dir(rtl) {
+    --switch-mark-near: right;
+    --switch-mark-far: left;
     --switch-travel: calc(-1 * (var(--zao-space-10) - var(--zao-space-4) - 2 * var(--zao-space-1)));
   }
 
@@ -95,6 +128,7 @@
   .switch-construction[data-disabled] {
     --zao-plane-rest: 0px;
     --zao-well-face: var(--zao-color-bg-sunken);
+    --switch-mark: var(--zao-color-fg-disabled);
     --switch-face-edge: var(--zao-color-fg-disabled);
     border-color: var(--zao-color-border-subtle);
     cursor: not-allowed;
@@ -118,19 +152,22 @@
       --switch-face-fill: Canvas;
       --switch-hover-fill: Canvas;
       --switch-pressed-fill: ButtonFace;
+      --switch-mark: ButtonText;
       forced-color-adjust: none;
       border-color: ButtonText;
-      background: Canvas;
+      background-color: Canvas;
     }
 
     .switch-construction[data-checked] {
-      background: Highlight;
+      --switch-mark: HighlightText;
+      background-color: Highlight;
     }
 
     .switch-construction[data-disabled] {
       --switch-face-edge: GrayText;
+      --switch-mark: GrayText;
       border-color: GrayText;
-      background: Canvas;
+      background-color: Canvas;
     }
   }
 }

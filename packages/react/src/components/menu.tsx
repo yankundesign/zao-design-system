@@ -33,6 +33,17 @@ export interface MenuProps {
   className?: string;
 }
 
+/**
+ * A shortcut reads as its keys. "Ctrl+K" and "⌘ K" name their keys with a separator. Inside a
+ * run with none, a word is one key and every other character is its own: "⌘⇧P" is three keys,
+ * "⌘Enter" two, "F12" one. A lone "+" is the plus key.
+ */
+function shortcutKeys(shortcut: string): string[] {
+  const text = shortcut.trim();
+  if (text === '+') return [text];
+  return text.split(/\s*\+\s*|\s+/u).flatMap((run) => run.match(/[\p{L}\p{N}]{2,}|./gu) ?? []);
+}
+
 /** A constructed floating action panel anchored to a stationary Button trigger. */
 export function Menu({ trigger, items, disabled, size = 'default', className }: MenuProps) {
   const portalContainer = useRef<HTMLDivElement>(null);
@@ -112,12 +123,18 @@ export function Menu({ trigger, items, disabled, size = 'default', className }: 
                         <span
                           data-zao-slot="shortcut"
                           aria-hidden={item.keyShortcuts ? true : undefined}
-                          className="ms-auto font-mono type-caption whitespace-nowrap text-muted"
+                          className="menu-shortcut ms-auto font-mono type-caption whitespace-nowrap"
                         >
                           {/* Keys read in one order everywhere: "⌘Z" must not become "Z⌘" in
                               RTL. The direction sits on an inner element, because the outer
                               one's own direction would also flip its trailing margin. */}
-                          <bdi dir="ltr">{item.shortcut}</bdi>
+                          <bdi dir="ltr" className="menu-shortcut-keys">
+                            {shortcutKeys(item.shortcut).map((key, keyIndex) => (
+                              <kbd key={keyIndex} data-zao-slot="key" className="keycap">
+                                {key}
+                              </kbd>
+                            ))}
+                          </bdi>
                         </span>
                       ) : null}
                     </BaseMenu.Item>

@@ -8,7 +8,7 @@ import type {
   TabsTabProps as BaseTabsTabProps,
 } from '@base-ui/react/tabs';
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 
 type StyledPartProps<T> = Omit<T, 'className' | 'render' | 'style'> & {
   /** Layout classes for this part. */
@@ -21,7 +21,13 @@ export type TabsListProps = StyledPartProps<BaseTabsListProps> & {
   /** A ruler rail for primary views, or a recessed selector for secondary views. */
   variant?: TabsVariant;
 };
-export type TabsTabProps = StyledPartProps<Omit<BaseTabsTabProps, 'nativeButton'>>;
+export type TabsTabProps = StyledPartProps<Omit<BaseTabsTabProps, 'nativeButton'>> & {
+  /**
+   * How many items the tab's view holds, shown after the label in tabular figures and read as
+   * part of the tab's name. Format it yourself ("1,204"); omit it when there is nothing to count.
+   */
+  count?: ReactNode;
+};
 export type TabsPanelProps = StyledPartProps<BaseTabsPanelProps>;
 
 const Root = forwardRef<HTMLDivElement, TabsRootProps>(function TabsRoot(
@@ -200,6 +206,7 @@ const Tab = forwardRef<HTMLElement, TabsTabProps>(function TabsTab(
   {
     className,
     children,
+    count,
     disabled,
     onKeyDown,
     onKeyUp,
@@ -318,6 +325,11 @@ const Tab = forwardRef<HTMLElement, TabsTabProps>(function TabsTab(
     >
       <span aria-hidden="true" data-zao-slot="tick" />
       {children}
+      {count === undefined || count === null || count === false ? null : (
+        <span data-zao-slot="count" className="tabs-count font-mono type-caption figures-tabular">
+          {count}
+        </span>
+      )}
     </BaseTabs.Tab>
   );
 });
