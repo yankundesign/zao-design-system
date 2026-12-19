@@ -66,13 +66,34 @@ function useHostDelay() {
     });
 }
 
+/** One press each: the host works for a moment, then the face reads its result (CR1). */
+function useSimulatedAction(result: string) {
+  const [state, setState] = useState<'idle' | 'working' | 'done'>('idle');
+  const delay = useHostDelay();
+  return {
+    loading: state === 'working',
+    result: state === 'done' ? result : null,
+    onResultEnd: () => setState('idle'),
+    onClick: async () => {
+      if (state !== 'idle') return;
+      setState('working');
+      await delay(1100);
+      setState('done');
+    },
+  };
+}
+
 function ButtonDemo() {
+  const save = useSimulatedAction('Saved draft');
+  const approve = useSimulatedAction('Approved 3 changes');
   return (
     <div className="flex flex-wrap items-center justify-center gap-3">
-      <Button variant="secondary" size="large">
+      <Button variant="secondary" size="large" loadingAnnouncement="Saving draft" {...save}>
         Save draft
       </Button>
-      <Button size="large">Approve 3 changes</Button>
+      <Button size="large" loadingAnnouncement="Approving 3 changes" {...approve}>
+        Approve 3 changes
+      </Button>
     </div>
   );
 }
@@ -106,8 +127,8 @@ function SwitchDemo() {
 
 const views = [
   { value: 'overview', label: 'Overview', text: '12 members are active this week.' },
-  { value: 'activity', label: 'Activity', text: 'Three settings changed today.' },
-  { value: 'members', label: 'Members', text: '2 invitations are waiting.' },
+  { value: 'activity', label: 'Activity', count: '3', text: 'Three settings changed today.' },
+  { value: 'members', label: 'Members', count: '12', text: '2 invitations are waiting.' },
 ] as const;
 
 const ranges = [
@@ -122,7 +143,11 @@ function TabsDemo() {
       <Tabs.Root defaultValue="overview">
         <Tabs.List aria-label="Workspace views">
           {views.map((view) => (
-            <Tabs.Tab key={view.value} value={view.value}>
+            <Tabs.Tab
+              key={view.value}
+              value={view.value}
+              count={'count' in view ? view.count : undefined}
+            >
               {view.label}
             </Tabs.Tab>
           ))}
@@ -158,10 +183,19 @@ function MenuDemo() {
       <Menu
         trigger="Workspace actions"
         items={[
-          { label: 'Rename workspace', onSelect: () => setResult('Renamed workspace.') },
-          { label: 'Copy workspace ID', onSelect: () => setResult('Copied workspace ID.') },
+          {
+            label: 'Rename workspace',
+            shortcut: 'R',
+            onSelect: () => setResult('Renamed workspace.'),
+          },
+          {
+            label: 'Copy workspace ID',
+            shortcut: '⌘⇧C',
+            keyShortcuts: 'Meta+Shift+C',
+            onSelect: () => setResult('Copied workspace ID.'),
+          },
           { separator: true },
-          { label: 'Archive workspace', disabled: true },
+          { label: 'Archive workspace', shortcut: '⌘⌫', disabled: true },
         ]}
       />
       <p className="type-caption text-muted" aria-live="polite">
@@ -209,6 +243,17 @@ function ComposerDemo() {
         setAttachments((current) => current.filter((attachment) => attachment.id !== id))
       }
       responding={responding}
+      actions={
+        <span className="flex items-center gap-1.5 type-caption text-muted">
+          <span className="menu-shortcut-keys" aria-hidden="true">
+            <kbd className="keycap font-mono type-caption">⌘</kbd>
+            <kbd className="keycap font-mono type-caption">↵</kbd>
+          </span>
+          <span>
+            <span className="sr-only">Command Enter </span>to send
+          </span>
+        </span>
+      }
       onStop={async () => {
         await delay(500);
         setResponding(false);
@@ -231,10 +276,10 @@ function ComposerDemo() {
 }
 
 const planSteps = [
-  { title: 'Read seat assignments', detail: 'North workspace · 412 seats' },
-  { title: 'Prepare the removal list', detail: '38 seats · 6 owners' },
-  { title: 'Review the decision', detail: 'Return unused licenses' },
-  { title: 'Notify workspace owners', detail: '6 owners get an email' },
+  { title: 'Read seat assignments', detail: 'North workspace · 412 seats', took: '1.0 s' },
+  { title: 'Prepare the removal list', detail: '38 seats · 6 owners', took: '1.0 s' },
+  { title: 'Review the decision', detail: 'Return unused licenses', took: '1.3 s' },
+  { title: 'Notify workspace owners', detail: '6 owners get an email', took: '1.0 s' },
 ] as const;
 
 const planRun: readonly (readonly [number, readonly PlanStepStatus[]])[] = [
@@ -258,6 +303,7 @@ function PlanDemo() {
           title={step.title}
           detail={step.detail}
           status={statuses[index]!}
+          reading={statuses[index] === 'done' ? step.took : undefined}
         />
       ))}
     </Plan.Root>
@@ -314,7 +360,7 @@ export const plates: readonly PlateDefinition[] = [
     id: 'button',
     name: 'Button',
     verb: 'Press',
-    note: 'The face lifts off its base on hover and seats on press. Tab brings the focus brackets in.',
+    note: 'The face lifts on hover and seats on press. It stays seated while the host works, then reads the result.',
     Demo: ButtonDemo,
   },
   {

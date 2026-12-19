@@ -32,6 +32,11 @@ export interface PlanStepProps extends ComponentPropsWithoutRef<'li'> {
   title: string;
   detail?: ReactNode;
   status: PlanStepStatus;
+  /**
+   * A measured reading for the step, such as how long it took ("0.9 s") or how much it handled
+   * ("412 rows"). It sits under the status in tabular figures; the host owns its wording.
+   */
+  reading?: ReactNode;
 }
 
 interface StepInternalProps extends PlanStepProps {
@@ -130,6 +135,7 @@ const Step = forwardRef<HTMLLIElement, StepInternalProps>(function PlanStep(
     title,
     detail,
     status,
+    reading,
     className,
     children,
     __planIndex = 0,
@@ -204,10 +210,20 @@ const Step = forwardRef<HTMLLIElement, StepInternalProps>(function PlanStep(
             </div>
           ) : null}
         </div>
-        <span data-zao-slot="status" className="zao-plan-status type-caption">
-          {status === 'running' ? <LoadingIndicator /> : null}
-          {statusText[status]}
-        </span>
+        <div className="zao-plan-trailing">
+          <span data-zao-slot="status" className="zao-plan-status type-caption">
+            {status === 'running' ? <LoadingIndicator /> : null}
+            {statusText[status]}
+          </span>
+          {reading === undefined || reading === null || reading === false ? null : (
+            <span
+              data-zao-slot="reading"
+              className="zao-plan-step-reading font-mono type-caption figures-tabular text-muted"
+            >
+              {reading}
+            </span>
+          )}
+        </div>
       </div>
       {children ? (
         <div data-zao-slot="body" className="zao-plan-body">

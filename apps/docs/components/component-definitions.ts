@@ -37,11 +37,12 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
       'Use Plan to show a host-owned sequence of work. The component renders statuses; the host runs, retries, and changes steps.',
       'Give the section a visible label. Keep each step title concrete and use detail for its scope or output.',
       'Nest the product that a step produced under that step. A waiting step needs the person; a declined step counts as resolved.',
+      'Give a finished step a reading when the host measured one, such as how long it took. It sits under the status in tabular figures.',
       'Use entering for newly proposed plans. Pass entering={false} when restoring a plan from history.',
     ],
     accessibility:
       'Plan is a named section containing an ordered list. Every status word is visible; running and waiting steps expose aria-current="step". Status changes announce inside Conversation only when announce is enabled. Reduced motion removes arrival and rail travel; RTL places the rail at inline start.',
-    example: `import { Plan } from '@zao/react';\n\n<Plan.Root label="Remove inactive seats">\n  <Plan.Step status="done" title="Read seat assignments" detail="412 assigned seats" />\n  <Plan.Step status="waiting" title="Review the removal list">\n    {/* The host-provided ApprovalGate */}\n  </Plan.Step>\n</Plan.Root>`,
+    example: `import { Plan } from '@zao/react';\n\n<Plan.Root label="Remove inactive seats">\n  <Plan.Step status="done" title="Read seat assignments" detail="412 assigned seats" reading="0.9 s" />\n  <Plan.Step status="waiting" title="Review the removal list">\n    {/* The host-provided ApprovalGate */}\n  </Plan.Step>\n</Plan.Root>`,
     props: [
       { name: 'Root label', values: 'visible string', defaultValue: 'required' },
       {
@@ -55,6 +56,7 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
         defaultValue: 'required',
       },
       { name: 'Step detail / children', values: 'ReactNode', defaultValue: '—' },
+      { name: 'Step reading', values: 'ReactNode, such as "0.9 s"', defaultValue: '—' },
     ],
   },
   'approval-gate': {
@@ -367,13 +369,19 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
       'Use a menu for related actions that would crowd the page when shown together.',
       'Use clear verbs for actions. Do not hide the main action in a menu.',
       'A fill highlights the hovered or navigated action. Keyboard focus adds a visible outline.',
+      'Give an action its shortcut as people read it, such as "⌘K" or "Ctrl+K". Each key is drawn as its own keycap; the host binds the key.',
     ],
     accessibility:
       'Menu uses Base UI menu semantics. Arrow keys move among enabled items, Enter or Space activates one, and Escape closes the popup and returns focus. Keep native keyboard focus outlines and readable disabled actions. Highlighting stays visible in forced colors and through closing; reduced motion shows the completed popup immediately.',
-    example: `import { Menu } from '@zao/react';\n\n<Menu trigger="Workspace actions" items={[{ label: 'Rename', onSelect: rename }]} />`,
+    example: `import { Menu } from '@zao/react';\n\n<Menu trigger="Workspace actions" items={[{ label: 'Rename', shortcut: '⌘R', keyShortcuts: 'Meta+R', onSelect: rename }]} />`,
     props: [
       { name: 'trigger', values: 'string', defaultValue: 'required' },
       { name: 'items', values: 'MenuAction[]', defaultValue: 'required' },
+      {
+        name: 'item shortcut / keyShortcuts',
+        values: 'keys as read, such as "⌘K" / ARIA form, such as "Meta+K"',
+        defaultValue: '—',
+      },
       { name: 'disabled', values: 'boolean', defaultValue: 'false' },
       { name: 'size', values: 'small | default | large', defaultValue: 'default' },
     ],
@@ -435,6 +443,7 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
       'Use a switch when changing the setting takes effect right away.',
       'Use a clear label for the setting, not for the current state.',
       'A press toggles it. A drag carries the face and settles it on the nearer end.',
+      'The channel carries two position marks. The face covers one, so a stroke shows when the switch is on and an open square when it is off.',
     ],
     accessibility:
       'Switch uses Base UI switch semantics, exposes its checked state, and toggles with Space, a pointer, or its associated label. The housing and focus brackets stay fixed as the face travels. The face can also be dragged. Reduced motion makes state changes immediate and keeps the press feedback in the fill.',
@@ -494,11 +503,12 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
       'Use tabs when each panel is a peer and people can switch without losing their work.',
       'Keep labels short and order tabs by a clear mental model.',
       'Use the primary ruler for top-level views. Use the secondary track within a view.',
+      'Give a tab a count when its view holds a number of items worth knowing before opening it. Format the number yourself.',
       'Keep secondary roots inside their owning panel. Set keepMounted on that panel to retain its local selection.',
     ],
     accessibility:
       'Base UI preserves tablist, tab, and tabpanel relationships. Arrow keys move focus and activate by default; set activateOnFocus={false} to activate with Enter or Space. Labels, targets, and focus outlines stay fixed. Long strips scroll within their viewport; reduced motion changes selection immediately.',
-    example: `import { Tabs } from '@zao/react';\n\n<Tabs.Root defaultValue="overview">\n  <Tabs.List aria-label="Workspace views">\n    <Tabs.Tab value="overview">Overview</Tabs.Tab>\n    <Tabs.Tab value="activity">Activity</Tabs.Tab>\n  </Tabs.List>\n  <Tabs.Panel value="overview" keepMounted>\n    <Tabs.Root defaultValue="summary">\n      <Tabs.List variant="secondary" aria-label="Overview views">\n        <Tabs.Tab value="summary">Summary</Tabs.Tab>\n        <Tabs.Tab value="members">Members</Tabs.Tab>\n      </Tabs.List>\n      <Tabs.Panel value="summary">Workspace overview</Tabs.Panel>\n      <Tabs.Panel value="members">Workspace members</Tabs.Panel>\n    </Tabs.Root>\n  </Tabs.Panel>\n  <Tabs.Panel value="activity">Recent activity</Tabs.Panel>\n</Tabs.Root>`,
+    example: `import { Tabs } from '@zao/react';\n\n<Tabs.Root defaultValue="overview">\n  <Tabs.List aria-label="Workspace views">\n    <Tabs.Tab value="overview">Overview</Tabs.Tab>\n    <Tabs.Tab value="activity" count="3">Activity</Tabs.Tab>\n  </Tabs.List>\n  <Tabs.Panel value="overview" keepMounted>\n    <Tabs.Root defaultValue="summary">\n      <Tabs.List variant="secondary" aria-label="Overview views">\n        <Tabs.Tab value="summary">Summary</Tabs.Tab>\n        <Tabs.Tab value="members">Members</Tabs.Tab>\n      </Tabs.List>\n      <Tabs.Panel value="summary">Workspace overview</Tabs.Panel>\n      <Tabs.Panel value="members">Workspace members</Tabs.Panel>\n    </Tabs.Root>\n  </Tabs.Panel>\n  <Tabs.Panel value="activity">Recent activity</Tabs.Panel>\n</Tabs.Root>`,
     props: [
       {
         name: 'Root',
@@ -507,7 +517,7 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
       },
       { name: 'List variant', values: 'primary, secondary', defaultValue: 'primary' },
       { name: 'List activateOnFocus', values: 'true, false', defaultValue: 'true' },
-      { name: 'Tab', values: 'value, disabled', defaultValue: '—' },
+      { name: 'Tab', values: 'value, disabled, count', defaultValue: '—' },
       { name: 'Panel', values: 'value, children, keepMounted', defaultValue: '—' },
     ],
   },

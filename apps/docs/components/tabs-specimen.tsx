@@ -19,9 +19,8 @@ export function TabsSpecimen() {
           <Tabs.Root defaultValue="summary">
             <Tabs.List variant="secondary" aria-label="Overview views">
               <Tabs.Tab value="summary">Summary</Tabs.Tab>
-              <Tabs.Tab value="members">
+              <Tabs.Tab value="members" count="12">
                 Members
-                <span className="border-l border-subtle pl-2 type-caption figures-tabular">12</span>
               </Tabs.Tab>
               <Tabs.Tab value="settings">Settings</Tabs.Tab>
             </Tabs.List>
