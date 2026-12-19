@@ -57,7 +57,7 @@ tokens:
 
 ## Anatomy
 
-`Plan.Root` renders a named `section` marked `data-zao-component="plan"`, a header, and a native ordered list. Its `root`, `header`, `label`, `summary`, and `steps` hooks name those elements. Each `Plan.Step` is an `li` with `data-zao-status`; `step`, `index`, `title`, `detail`, `status`, `body`, and `pen` name its authored parts. The station and segment are CSS paint on each step, not DOM slots. Source: [plan.tsx](../../packages/react/src/components/plan.tsx) and [Plan rail styles](../../packages/react/src/styles/theme.css).
+`Plan.Root` renders a named `section` marked `data-zao-component="plan"`, a header, and a native ordered list. Its `root`, `header`, `label`, `summary`, and `steps` hooks name those elements. Each `Plan.Step` is an `li` with `data-zao-status`; `step`, `index`, `title`, `detail`, `status`, `reading`, `body`, and `pen` name its authored parts. The optional `reading` (Dec 18) is a measured value such as a duration, under the status on the detail's line, in mono tabular figures. The station and segment are CSS paint on each step, not DOM slots. Source: [plan.tsx](../../packages/react/src/components/plan.tsx) and [Plan rail styles](../../packages/react/src/styles/theme.css).
 
 The header counts `done` and `declined` as complete. The rail sits at inline start. The title and detail align with the body content; the two-digit index is decorative because `ol` supplies position semantics. Existing Button loading paint supplies the running arc.
 
@@ -94,4 +94,5 @@ Root's visible label names the section. The native ordered list exposes step pos
 
 - **P1, Oct 13, 2026:** Yankun chose the flat ruler rail with a station and segment per step. Finished and declined steps fill their station and segment.
 - **P2, Oct 13, 2026:** Yankun chose the drawn-in arrival, one Fast interval apart. Existing Menu row behavior remains unchanged.
+- **Dec 18, 2026 (requested, under review):** `Plan.Step` takes `reading`, a host-worded measurement for the step. See [craft pass 2](../plans/2026-12-craft-pass-2/README.md).
 - **WP 2.1–2.2:** [Components plan](../plans/2026-10-components/README.md) records the implementation recipe and host ownership.

@@ -115,6 +115,23 @@
     );
   }
 
+  /* A tab's count (Dec 18): how many items its view holds, in tabular figures after the label.
+   * It keeps the muted ink while its label steps to the default one, so the name leads; a
+   * disabled tab's count follows its label. */
+  .tabs-tab > [data-zao-slot='count'] {
+    color: var(--zao-color-fg-muted);
+  }
+
+  .tabs-tab[data-disabled] > [data-zao-slot='count'] {
+    color: inherit;
+  }
+
+  @media (forced-colors: active) {
+    .tabs-tab > [data-zao-slot='count'] {
+      color: inherit;
+    }
+  }
+
   .tabs-tab > [data-zao-slot='tick'] {
     position: absolute;
     inset-inline-start: 50%;

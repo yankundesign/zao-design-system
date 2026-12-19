@@ -39,11 +39,13 @@ export function PlanSpecimen() {
           title="Read seat assignments"
           detail="North workspace · 412 assigned seats"
           status={statuses[0]!}
+          reading="0.9 s"
         />
         <Plan.Step
           title="Prepare the removal list"
           detail="38 seats · 6 owners"
           status={statuses[1]!}
+          reading={statuses[1] === 'done' ? '1.4 s' : undefined}
         >
           <p className="type-caption text-muted">38 seats have no sign-in since Jul 15.</p>
         </Plan.Step>
@@ -98,6 +100,7 @@ export function PlanSpecimen() {
                         title="Read seat assignments"
                         detail="North workspace · 412 assigned seats"
                         status="done"
+                        reading="0.9 s"
                       />
                       <Plan.Step
                         title="Prepare the removal list"
