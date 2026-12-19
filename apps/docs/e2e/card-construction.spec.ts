@@ -125,6 +125,11 @@ for (const study of studies) {
         await expect(chart).toBeVisible();
         expect(await chart.evaluate((element) => element.tagName.toLowerCase())).toBe('svg');
 
+        // The reading grows from zero when the ring is first seen; measure it complete.
+        await chart.scrollIntoViewIfNeeded();
+        await expect(card.locator('[data-zao-slot="storage-study"]')).not.toHaveAttribute(
+          'data-arrival',
+        );
         const marks = chart.locator('[data-zao-slot="storage-mark"]');
         await expect(marks).toHaveCount(100);
         await expect(

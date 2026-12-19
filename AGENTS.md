@@ -122,6 +122,13 @@ ZAO is a design system built to be used well by agents. The same idea applies he
 - **Free fixes.** A tab's keyboard focus outline sits one fen inside its own cell, replacing the outside outline in the Oct 7 Tabs approval ("Tabs focus brackets" was not chosen). An unchecked `table-checkbox` takes `border-field`. The docs Table's status word sits on its row's baseline. Docs popups use `scrollbar-gutter: auto`, so rows and Menu's separator reach both edges. Combobox's empty slot adds no padding without its message. Conversation's top eave is its rule plus a one-fen band of the ground (`--zao-conversation-ground`, default `bg-canvas`); hosts pad the List, not the Viewport.
 - **Still open for Yankun.** A sticky sidebar (reopens WP 2.6); the hero headline and the layer captions, two of which now misplace the Composer (L13); font subsetting for load weight.
 
+**Requested ring motion (Dec 19):** Yankun asked for a ring card that holds its height while Used and Available are inspected, a smoother change between them, and a quick grow from zero to the value. Docs-local, in `storage-ring-study`.
+
+- **Height.** Every readout shares one cell, so the longest reserves the room; the unit stays on the right and a narrow card breaks the readout onto two lines.
+- **Inspection.** Each region has its own trace on the scale ring, growing from the region's start to its value on grade 1. The two meet at the reading. Crossing between the controls never passes through the resting readout, and the old readout clears before the next shows.
+- **Arrival.** The used marks lengthen and ink clockwise from zero over two grade-1 beats on the fold, and the count follows the same registered number. It plays once, when the ring is first seen or its data lands. `still` turns it off; the landing workspace uses it, because its drawing copies the window. Print and reduced motion show the reading complete.
+- **Rules.** This replaces "the ring never animates from zero" and C3's "nothing grows from zero" for the ring only. Every other chart keeps rule 5. No tokens, dependencies, published props or changesets.
+
 ## Repo map
 
 | Path              | What it is                                                                                                                          |

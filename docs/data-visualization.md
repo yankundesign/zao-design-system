@@ -1,6 +1,6 @@
 # Data visualization
 
-_Working guideline · Revised October 31, 2026 · See every chart in the [Charts](/charts) section._
+_Working guideline · Revised December 19, 2026 · See every chart in the [Charts](/charts) section._
 
 ZAO charts are quiet instruments. They are complete at rest, exact when inspected, and they move only when their data moves. They share the construction of the rest of the interface: hairline drawing, square parts, mono labels, and one point of emphasis. A clear question and an accurate encoding come first; character follows from how carefully the chart is built.
 
@@ -39,7 +39,9 @@ Each chart below applies the five rules. The [Charts](/charts) section shows the
 - Structure and data are separate. A fine inner scale carries graduations every 10% and a registration tick at zero. The marks carry the data: used marks are long and in `fg-default`, available marks are short and in `border-default`, so the outline steps at the reading.
 - The center square is the accent. In a single-reading ring it belongs to the reading as a whole.
 - Name the regions. Used and Available are native controls; the readout states the region and its share of the total.
-- A storage reading is static. The ring never simulates updates or animates from zero.
+- The reading arrives once. When the ring is first seen, or its data lands, the used marks lengthen and ink clockwise from zero while the count beside them follows the same number, then the ring is still. Scrolling away and back never replays it, and reduced motion shows it complete. This is the one exception to rule 5: a single reading on a closed scale, where the sweep passes every part it counts.
+- Inspecting a region traces it on the scale ring, from the region's start to its value. Both traces meet at the reading, so changing region draws one back to that joint while the other leaves it. The marks and the card never change size.
+- The ring never simulates updates and never loops.
 
 ### Share strip: a whole in two to five parts
 
@@ -106,9 +108,9 @@ Each chart below applies the five rules. The [Charts](/charts) section shows the
 - Derive every mark and its text from the same data. Keep category identities and scales stable across updates.
 - State units, totals, time ranges, bin widths, and comparison periods. Distinguish observations, estimates, stale readings, missing data, and illustrative data. Every chart in the docs says its data is illustrative.
 - Do not invent breakdowns, capacities, thresholds, trends, or forecasts. A percentage alone cannot supply them.
-- Keep geometry steady during inspection. Hover never changes lengths, angles, ordering, or scale.
+- Keep geometry steady during inspection. Hover never changes lengths, angles, ordering, or scale, and a longer readout never changes the chart's height: reserve room for the longest one.
 - A bar may recede against the depth axis, as every component does, by one depth shared by every bar in the plot, so one frame holds one projection. Its front face carries the reading at true scale on the ruler. Rulers and references stay in the front plane, never on a back wall. Never tilt or rotate a mark, or give it a projection of its own.
-- A loading chart is a drawing: structure only, no marks and no numbers. The frame, ruler, scale and any known grid are drawn; the summary and readout are drawn placeholders. When data arrives, the chart builds in place on Card and Table's timing, and nothing grows from zero.
+- A loading chart is a drawing: structure only, no marks and no numbers. The frame, ruler, scale and any known grid are drawn; the summary and readout are drawn placeholders. When data arrives, the chart builds in place on Card and Table's timing, and nothing grows from zero except the ring's one reading.
 - Use semantic colors. Pair color with text, position, or shape; status colors are only for status.
 - Label the important values directly. The summary sentence and a data view must carry every essential value; nothing requires hover.
 - A dashed reference starts and ends on a whole dash: the 2px dash stays and its gap stretches near 3px to fit the line.

@@ -37,7 +37,7 @@ export const chartDefinitions: Record<ChartId, ChartDefinition> = {
     use: [
       'Use a ring for a single share of a known total, such as storage used. For two to five parts of a whole, use the share strip.',
       'Draw one mark per part: the storage ring has 100 marks, one per percentage point.',
-      'Keep the reading static. Storage does not simulate updates, animate from zero, or loop.',
+      'Let the reading arrive once, growing from zero to its value, then keep it still. Storage does not simulate updates or loop.',
       'The ring also appears in Card.',
     ],
     anatomy: [
@@ -59,7 +59,7 @@ export const chartDefinitions: Record<ChartId, ChartDefinition> = {
       {
         part: 'Region controls',
         detail:
-          'Used and Available are native buttons; inspecting a region traces it on the scale ring.',
+          'Used and Available are native buttons; inspecting a region traces it on the scale ring, from its start to its value.',
       },
       {
         part: 'Top row',
@@ -77,7 +77,7 @@ export const chartDefinitions: Record<ChartId, ChartDefinition> = {
       },
     ],
     accessibility:
-      'The reading is a named image with its value and remainder as visible text. Used and Available are native buttons with pressed state; focus or hover inspects, Enter or Space selects, Escape clears without moving focus. Selection is announced politely. Reduced motion removes the tracing animation; forced colors keep data, scale, and accent distinct.',
+      'The reading is a named image with its value and remainder as visible text. Used and Available are native buttons with pressed state; focus or hover inspects, Enter or Space selects, Escape clears without moving focus. Selection is announced politely. Reduced motion shows the reading and each trace complete; forced colors keep data, scale, and accent distinct.',
   },
   share: {
     title: 'Share strip',

@@ -1,22 +1,76 @@
+/* Dec 19: the parts drawn so far, one unit per mark, registered so they move as numbers. Every
+ * moving part of the ring reads one of them, so the marks, the count and the traces keep step. */
+@property --storage-arrived {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --storage-count {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --storage-traced-used {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --storage-traced-available {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.storage-ring-study {
+  --storage-arrived: var(--storage-used);
+  --storage-count: var(--storage-used);
+  transition:
+    --storage-traced-used var(--zao-motion-duration-grade-1) var(--zao-motion-easing-fold-enter),
+    --storage-traced-available var(--zao-motion-duration-grade-1)
+      var(--zao-motion-easing-fold-enter);
+}
+
+.storage-ring-study[data-inspection='used'] {
+  --storage-traced-used: var(--storage-used);
+}
+
+.storage-ring-study[data-inspection='available'] {
+  --storage-traced-available: calc(100 - var(--storage-used));
+}
+
 /* Local data study: semantic ink and existing finish motion, with fixed quantitative geometry.
  * Oct 9: used marks are data ink; available marks are short structure-weight strokes. */
 .storage-ring-study [data-zao-slot='storage-mark'] {
   stroke: var(--zao-color-border-default);
-  transition: stroke var(--zao-motion-duration-base) var(--zao-motion-easing-standard);
 }
 
 .storage-ring-study [data-zao-slot='storage-mark'][data-state='used'] {
   stroke: var(--zao-color-fg-default);
 }
 
-.storage-ring-study[data-inspection='available']
-  [data-zao-slot='storage-mark'][data-state='available'] {
-  stroke: var(--zao-color-fg-muted);
+/* Inspecting Available inks its marks one by one, as the trace passes them. */
+.storage-ring-study [data-zao-slot='storage-mark'][data-state='available'] {
+  --storage-inked: clamp(
+    0,
+    var(--storage-traced-available) - (var(--storage-mark) - var(--storage-used)),
+    1
+  );
+  stroke: color-mix(
+    in oklab,
+    var(--zao-color-fg-muted) calc(var(--storage-inked) * 100%),
+    var(--zao-color-border-default)
+  );
 }
 
 .storage-region-control {
   background: transparent;
   color: var(--zao-color-fg-muted);
+  transition-property: background-color, color;
+  transition-duration: var(--zao-motion-duration-base);
+  transition-timing-function: var(--zao-motion-easing-standard);
 }
 
 .storage-region-control[data-active],
@@ -25,27 +79,102 @@
   color: var(--zao-color-fg-default);
 }
 
-.storage-inspection-guide {
-  animation: storage-inspection-reveal var(--zao-motion-duration-base)
-    var(--zao-motion-easing-standard);
+/* Both regions meet at the reading, so changing region draws one trace back to that joint while
+ * the other leaves it. */
+.storage-inspection-guide[data-region='used'] {
+  stroke-dasharray: var(--storage-traced-used) 100;
 }
 
-@keyframes storage-inspection-reveal {
+.storage-inspection-guide[data-region='available'] {
+  stroke-dasharray: var(--storage-traced-available) 100;
+}
+
+.storage-ring-study [data-zao-slot='storage-readout'] > span {
+  grid-area: 1 / 1;
+  text-wrap: balance;
+  opacity: 0;
+  visibility: hidden;
+  transition-property: opacity, visibility;
+  transition-duration: var(--zao-motion-duration-fast);
+  transition-timing-function: var(--zao-motion-easing-standard);
+}
+
+/* The last readout clears before the next one shows, so two lines never overprint. */
+.storage-ring-study [data-zao-slot='storage-readout'] > [data-current] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: calc(var(--zao-motion-duration-fast) / 2);
+}
+
+/*
+ * The reading grows from zero once, when it is first seen or its data lands: used marks lengthen
+ * and ink clockwise over a front six marks deep, and the count beside them follows the same
+ * number. Print and reduced motion show the reading complete.
+ */
+@keyframes storage-arrival {
   from {
-    stroke-dashoffset: 1;
+    --storage-arrived: 0;
+    --storage-count: 0;
   }
-  to {
-    stroke-dashoffset: 0;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .storage-ring-study[data-arrival='waiting'] {
+    --storage-arrived: 0;
+    --storage-count: 0;
   }
+
+  .storage-ring-study[data-arrival='growing'] {
+    animation: storage-arrival calc(2 * var(--zao-motion-duration-grade-1))
+      var(--zao-motion-easing-fold-enter)
+      calc(var(--zao-motion-duration-reveal-exit) + var(--zao-motion-duration-reveal) / 2) backwards;
+  }
+
+  .storage-ring-study[data-arrival] [data-zao-slot='storage-mark'][data-state='used'] {
+    --storage-front: 6;
+    --storage-grown: clamp(
+      0,
+      (
+          var(--storage-arrived) * (1 + var(--storage-front) / var(--storage-used)) -
+            var(--storage-mark)
+        ) /
+        var(--storage-front),
+      1
+    );
+    stroke: color-mix(
+      in oklab,
+      var(--zao-color-fg-default) calc(var(--storage-grown) * 100%),
+      var(--zao-color-border-default)
+    );
+    transform: scale(
+      calc(var(--storage-mark-short) + (1 - var(--storage-mark-short)) * var(--storage-grown))
+    );
+  }
+
+  /* The written value keeps its place and its width; the count is painted over it. */
+  .storage-ring-study[data-arrival] .storage-reading > span {
+    opacity: 0;
+  }
+
+  .storage-ring-study[data-arrival] .storage-reading::after {
+    content: counter(storage-count) '%';
+    counter-reset: storage-count var(--storage-count);
+    position: absolute;
+    inset: 0;
+    text-align: end;
+  }
+}
+
+.storage-ring-study .storage-reading {
+  position: relative;
+  inline-size: fit-content;
 }
 
 /* Charts wave 1, C3: arriving marks and the accent appear on the Reveal role. */
 .storage-ring-study[data-zao-building]
   :where([data-zao-slot='storage-mark'], [data-zao-slot='chart-accent']) {
-  transition:
-    stroke var(--zao-motion-duration-base) var(--zao-motion-easing-standard),
-    opacity var(--zao-motion-duration-reveal) var(--zao-motion-easing-reveal)
-      var(--zao-motion-duration-reveal-exit);
+  transition: opacity var(--zao-motion-duration-reveal) var(--zao-motion-easing-reveal)
+    var(--zao-motion-duration-reveal-exit);
 }
 
 @starting-style {
@@ -56,12 +185,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .storage-ring-study,
   .storage-ring-study [data-zao-slot='storage-mark'],
-  .storage-ring-study[data-zao-building] [data-zao-slot='chart-accent'] {
+  .storage-ring-study[data-zao-building] [data-zao-slot='chart-accent'],
+  .storage-ring-study [data-zao-slot='storage-readout'] > span,
+  .storage-region-control {
     transition: none;
-  }
-  .storage-inspection-guide {
-    animation: none;
   }
 }
 
