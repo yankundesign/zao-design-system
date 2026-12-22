@@ -346,7 +346,7 @@ export function ShowcaseWindow({
                           340 of 500 GB
                         </span>
                       </div>
-                      <StorageRingStudy />
+                      <StorageRingStudy still />
                     </Card>
                   </Part>
                   <Card className="flex min-w-0 flex-col gap-4">

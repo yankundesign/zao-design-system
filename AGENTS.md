@@ -124,6 +124,13 @@ ZAO is a design system built to be used well by agents. The same idea applies he
 
 **Requested craft pass 2 (Dec 18):** Yankun asked for the parts in the overview page's room to be improved one by one, each from a reference. Follow [the record](docs/plans/2026-12-craft-pass-2/README.md) and [the references](docs/research/inspiration-sources.md). Switch prints two position marks on its channel floor, a stroke at the leading end and an open square at the trailing end; the face covers one, so the stroke shows when on and the square when off (paint only, mirrored in RTL). `Tabs.Tab` takes `count`, in mono tabular figures that stay muted beside the label. Menu draws each key of a `shortcut` as its own `keycap`, a hairline cap with a heavier lower edge; the legend takes the default ink on the navigated row. `Plan.Step` takes `reading`, a measured reading under its status. In the docs, the Button plate runs loading and result, the Composer plate names its send key, Line registers the inspected reading on its value scale and Heatmap on both of its scales, a printed step giving way to a reading it would crowd. No token, dependency, duration or curve is added. These are requested refinements under review: the Switch marks add a cue to the Oct 7 approval, and the record lists what is open.
 
+**Requested ring motion (Dec 19):** Yankun asked for a ring card that holds its height while Used and Available are inspected, a smoother change between them, and a quick grow from zero to the value. Docs-local, in `storage-ring-study`.
+
+- **Height.** Every readout shares one cell, so the longest reserves the room; the unit stays on the right and a narrow card breaks the readout onto two lines.
+- **Inspection.** Each region has its own trace on the scale ring, growing from the region's start to its value on grade 1. The two meet at the reading. Crossing between the controls never passes through the resting readout, and the old readout clears before the next shows.
+- **Arrival.** The used marks lengthen and ink clockwise from zero over two grade-1 beats on the fold, and the count follows the same registered number. It plays once, when the ring is first seen or its data lands. `still` turns it off; the landing workspace uses it, because its drawing copies the window. Print and reduced motion show the reading complete.
+- **Rules.** This replaces "the ring never animates from zero" and C3's "nothing grows from zero" for the ring only. Every other chart keeps rule 5. No tokens, dependencies, published props or changesets.
+
 ## Repo map
 
 | Path              | What it is                                                                                                                          |

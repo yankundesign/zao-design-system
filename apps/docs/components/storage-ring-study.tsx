@@ -1,7 +1,7 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { CSSProperties, PointerEvent, RefObject } from 'react';
 import { drawnSummary } from './charts/chart-frame';
 import { ChartDataView } from './charts/chart-data-view';
 import { useChartDrawing } from './charts/use-chart-drawing';
@@ -9,11 +9,16 @@ import './storage-ring-study.css';
 
 type CapacityRegion = 'used' | 'available';
 
+/** Where the reading's arrival stands: out of view, growing from zero, or complete. */
+type Arrival = 'waiting' | 'growing' | 'complete';
+
 const center = 80;
 /** Shared inner radius: every mark starts on the same circle and radiates outward. */
 const markStart = 60;
 /** Used marks are long and available marks short, so the outline steps at the reading. */
 const markEnd = { used: 76, available: 67 } as const;
+/** A used mark grows from an available mark's length, so the sweep turns one into the other. */
+const markShort = (markEnd.available - markStart) / (markEnd.used - markStart);
 /** Fine scale ring: structure, kept separate from the data marks. */
 const scaleRadius = 54;
 
@@ -45,6 +50,61 @@ function inspectionArc(start: number, end: number) {
 }
 
 /**
+ * The reading arrives once, growing from zero (Dec 19). The server renders `growing`, so the
+ * sweep starts with the first paint and needs no script; a ring out of view goes back to zero
+ * and waits to be seen. The CSS ends on the true reading with or without this hook.
+ */
+function useArrival(
+  still: boolean,
+  drawing: boolean,
+  root: RefObject<HTMLElement | null>,
+  chart: RefObject<SVGSVGElement | null>,
+) {
+  const [state, setState] = useState<{ drawing: boolean; arrival: Arrival }>({
+    drawing,
+    arrival: still ? 'complete' : 'growing',
+  });
+  if (state.drawing !== drawing) {
+    setState({ drawing, arrival: still ? 'complete' : 'growing' });
+  }
+  const { arrival } = state;
+
+  useEffect(() => {
+    if (drawing || arrival === 'complete' || !root.current || !chart.current) return;
+    const element = root.current;
+    const move = (next: Arrival) => setState((current) => ({ ...current, arrival: next }));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1)!;
+        if (arrival === 'waiting') {
+          if (entry.intersectionRatio >= 0.5) move('growing');
+        } else if (!entry.isIntersecting) {
+          move('waiting');
+        } else if (
+          // Finished before hydration, or never started because of reduced motion.
+          !element
+            .getAnimations()
+            .some((item) => item instanceof CSSAnimation && item.animationName === arrivalName)
+        ) {
+          move('complete');
+        }
+      },
+      { threshold: [0, 0.5] },
+    );
+    observer.observe(chart.current);
+    return () => observer.disconnect();
+  }, [arrival, drawing, root, chart]);
+
+  return {
+    arrival,
+    complete: () => setState((current) => ({ ...current, arrival: 'complete' })),
+  };
+}
+
+/** The sweep's keyframes in storage-ring-study.css. */
+const arrivalName = 'storage-arrival';
+
+/**
  * Capacity ring, refined Oct 9 with the five data visualization rules: hairline marks,
  * structure separate from data, four slots, and one accent square. Docs-local study.
  */
@@ -53,6 +113,7 @@ export function StorageRingStudy({
   dataView = false,
   framed = false,
   large = false,
+  still = false,
 }: {
   /** Scale only, no marks and no numbers, while storage use loads (charts wave 1, C3). */
   drawing?: boolean;
@@ -68,10 +129,17 @@ export function StorageRingStudy({
    * scale ring, with hairlines that do not scale, so each mark can be counted.
    */
   large?: boolean;
+  /**
+   * Show the reading complete, without growing it from zero. The landing workspace uses it: its
+   * drawing copies the window, and its motion belongs to the scroll.
+   */
+  still?: boolean;
 } = {}) {
   const detailId = useId();
   const root = useRef<HTMLDivElement>(null);
+  const chart = useRef<SVGSVGElement>(null);
   const building = useChartDrawing(drawing, root);
+  const { arrival, complete } = useArrival(still, drawing, root, chart);
   const used = 68;
   const [hovered, setHovered] = useState<CapacityRegion | null>(null);
   const [focused, setFocused] = useState<CapacityRegion | null>(null);
@@ -80,6 +148,12 @@ export function StorageRingStudy({
   const [announcement, setAnnouncement] = useState('');
   const activeRegion = dismissed ? null : (hovered ?? focused ?? selected);
   const available = 100 - used;
+  const readouts = [
+    { region: null, text: 'Total capacity: 100 parts.' },
+    { region: 'used', text: `Used capacity: ${used} of 100 parts.` },
+    { region: 'available', text: `Available capacity: ${available} of 100 parts.` },
+  ] as const;
+  const readout = readouts.find(({ region }) => region === activeRegion)!.text;
 
   function inspectPointer(event: PointerEvent<SVGSVGElement>) {
     if (event.pointerType === 'touch') return;
@@ -102,7 +176,12 @@ export function StorageRingStudy({
       data-zao-building={building ? '' : undefined}
       aria-busy={drawing || undefined}
       data-inspection={activeRegion ?? 'none'}
+      data-arrival={drawing || arrival === 'complete' ? undefined : arrival}
       className="storage-ring-study relative flex min-w-0 flex-col gap-3"
+      style={{ '--storage-used': used, '--storage-mark-short': markShort } as CSSProperties}
+      onAnimationEnd={(event) => {
+        if (event.animationName === arrivalName) complete();
+      }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return;
         setDismissed(true);
@@ -123,6 +202,7 @@ export function StorageRingStudy({
         aria-label={drawing ? 'Loading storage use' : `Storage use at ${used} percent`}
       >
         <svg
+          ref={chart}
           data-zao-slot="storage-chart"
           className={large ? 'size-64 shrink-0' : 'h-32 w-32 shrink-0'}
           viewBox="0 0 160 160"
@@ -176,27 +256,32 @@ export function StorageRingStudy({
                     x2={to.x}
                     y2={to.y}
                     vectorEffect="non-scaling-stroke"
+                    style={
+                      {
+                        '--storage-mark': index,
+                        transformOrigin: `${from.x}px ${from.y}px`,
+                      } as CSSProperties
+                    }
                   />
                 );
               })}
           </g>
-          {activeRegion && !drawing ? (
-            <path
-              key={activeRegion}
-              data-zao-slot="storage-inspection-guide"
-              className="storage-inspection-guide"
-              d={inspectionArc(
-                activeRegion === 'used' ? 0 : used,
-                activeRegion === 'used' ? used : 100,
-              )}
-              fill="none"
-              stroke="var(--zao-color-fg-default)"
-              strokeWidth="1"
-              pathLength="1"
-              strokeDasharray="1"
-              vectorEffect="non-scaling-stroke"
-            />
-          ) : null}
+          {/* One trace per region, each growing from the region's start to its value. The stroke is
+              a hairline in the ring's own units: a non-scaling stroke would scale its dash. */}
+          {!drawing &&
+            (['used', 'available'] as const).map((region) => (
+              <path
+                key={region}
+                data-zao-slot="storage-inspection-guide"
+                data-region={region}
+                className="storage-inspection-guide"
+                d={inspectionArc(region === 'used' ? 0 : used, region === 'used' ? used : 100)}
+                fill="none"
+                stroke="var(--zao-color-fg-default)"
+                strokeWidth={large ? 160 / 256 : 160 / 128}
+                pathLength={region === 'used' ? used : available}
+              />
+            ))}
           <circle
             cx={center}
             cy={center}
@@ -221,8 +306,8 @@ export function StorageRingStudy({
           className={`figure-mark flex min-w-0 flex-col gap-1${drawing ? ' construction-drawing' : ''}`}
           aria-hidden={drawing || undefined}
         >
-          <span className="type-heading figures-tabular">
-            {drawing ? drawn(`${used}%`) : `${used}%`}
+          <span className="storage-reading type-heading figures-tabular">
+            <span>{drawing ? drawn(`${used}%`) : `${used}%`}</span>
           </span>
           <small className="type-caption text-muted">Storage used</small>
           <span className="type-caption figures-tabular text-muted">
@@ -232,9 +317,12 @@ export function StorageRingStudy({
       </div>
 
       <div
-        className="flex flex-wrap items-center justify-center gap-1"
+        className="flex max-w-full flex-wrap items-center justify-center gap-1 self-center"
         role="group"
         aria-label="Inspect storage capacity"
+        // The group, not each control, ends the inspection, so crossing the gap between the two
+        // goes straight from one region to the other.
+        onPointerLeave={() => setHovered(null)}
       >
         {(['used', 'available'] as const).map((region) => (
           <button
@@ -250,9 +338,6 @@ export function StorageRingStudy({
               if (event.pointerType === 'touch') return;
               setHovered(region);
               setDismissed(false);
-            }}
-            onPointerLeave={() => {
-              setHovered(null);
             }}
             onFocus={() => {
               setHovered(null);
@@ -295,22 +380,25 @@ export function StorageRingStudy({
       )}
       <div
         data-zao-slot="chart-foot"
-        className={`${framed ? 'border-t border-subtle' : 'docs-rule-capped'} flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-2 font-mono type-caption figures-tabular`}
+        className={`${framed ? 'border-t border-subtle' : 'docs-rule-capped'} flex items-baseline justify-between gap-x-4 pt-2 font-mono type-caption figures-tabular`}
       >
-        <p
-          id={detailId}
-          data-zao-slot="storage-detail"
-          className={drawing ? 'construction-drawing' : undefined}
-        >
-          <span aria-hidden={drawing || undefined}>
-            {drawing
-              ? drawn('Total capacity: 100 parts.')
-              : activeRegion
-                ? `${activeRegion === 'used' ? 'Used' : 'Available'} capacity: ${activeRegion === 'used' ? used : available} of 100 parts.`
-                : 'Total capacity: 100 parts.'}
-          </span>
+        <p id={detailId} data-zao-slot="storage-detail" className="sr-only">
+          {drawing ? '' : readout}
         </p>
-        <span className="text-muted">parts</span>
+        {/* Every readout shares one cell, so the longest sets the height and inspecting a region
+            never changes it. Only the current one shows. */}
+        <span
+          data-zao-slot="storage-readout"
+          className={`grid min-w-0${drawing ? ' construction-drawing' : ''}`}
+          aria-hidden="true"
+        >
+          {readouts.map(({ region, text }) => (
+            <span key={region ?? 'total'} data-current={text === readout ? '' : undefined}>
+              {drawing ? drawn(text) : text}
+            </span>
+          ))}
+        </span>
+        <span className="shrink-0 text-muted">parts</span>
       </div>
       <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {drawing ? 'Loading storage use' : announcement}
