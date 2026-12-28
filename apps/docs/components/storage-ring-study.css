@@ -102,7 +102,7 @@
 /* The last readout clears before the next one shows, so two lines never overprint. */
 .storage-ring-study [data-zao-slot='storage-readout'] > [data-current] {
   opacity: 1;
-  visibility: visible;
+  visibility: inherit;
   transition-delay: calc(var(--zao-motion-duration-fast) / 2);
 }
 
