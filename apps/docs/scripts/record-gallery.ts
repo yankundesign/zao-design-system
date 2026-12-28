@@ -3,10 +3,11 @@
  *
  *   node apps/docs/scripts/record-gallery.ts [--set components|charts] [--plates button,switch]
  *     [--modes light,dark] [--base http://localhost:3000] [--out output/gallery] [--scale 2]
- *     [--bare] [--grid]
+ *     [--bare | --unnumbered] [--grid]
  *
  * `--set charts` records `/gallery/charts` at 640 by 480 into `output/gallery/charts`. `--grid`
- * also lays every recorded plate out on one sheet, in plate order, as `all-<count>`.
+ * also lays every recorded plate out on one sheet, in plate order, as `all-<count>`. `--bare`
+ * leaves out a plate's caption; `--unnumbered` leaves out only its number, for a partial set.
  *
  * Needs the docs server running (`pnpm dev`) and ffmpeg on the PATH. Frames come from Chrome's
  * screencast, so each one is a real paint at the moment it happened; ffmpeg holds every frame
@@ -145,7 +146,8 @@ const scripts: Record<string, Script> = {
   },
 
   async tabs(page, hand) {
-    const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+    // A tab with a count is named with it, as in "Activity 3".
+    const tab = (name: string) => page.getByRole('tab', { name: new RegExp(`^${name}\\b`) });
     await sleep(500);
     await hand.glide(tab('Activity'), 620);
     await sleep(420);
@@ -566,7 +568,16 @@ try {
     for (const id of selected) {
       if (!active[id]) throw new Error(`Unknown plate ${id}; use ${all.join(', ')}`);
       await page.goto(`${base}${path}?plate=${id}&record${bare ? '&bare' : ''}`);
-      await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
+      // The docs reserve a scrollbar gutter, which would show as a strip beside the plate.
+      await page.addStyleTag({
+        content:
+          'nextjs-portal { display: none !important; } html { scrollbar-gutter: auto; scrollbar-width: none; }',
+      });
+      if (args.has('unnumbered')) {
+        await page.addStyleTag({
+          content: '.gallery-plate-head > :first-child > .text-muted { display: none; }',
+        });
+      }
       await page.locator('[data-gallery-ready]').waitFor();
       await sleep(600);
       background ||= await canvasColor(page);
