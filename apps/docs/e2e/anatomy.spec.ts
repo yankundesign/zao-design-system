@@ -917,11 +917,12 @@ for (const mode of modes) {
           expect(layout.sideBySide).toBe(viewport.width === 1440);
           expect(layout.stacked).toBe(viewport.width === 480);
         }
+        // The working examples come first; the drawing explains them.
         expect(
           await figure.evaluate((node) =>
             Boolean(
               node.compareDocumentPosition(document.getElementById('preview-heading')!) &
-              Node.DOCUMENT_POSITION_FOLLOWING,
+              Node.DOCUMENT_POSITION_PRECEDING,
             ),
           ),
         ).toBe(true);

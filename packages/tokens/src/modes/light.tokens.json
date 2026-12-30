@@ -5,10 +5,12 @@
     "bg": {
       "$description": "Backgrounds. Canvas is the page; surface is anything that sits on it; overlay is for floating layers.",
       "canvas": {
-        "$value": "{palette.neutral.light.2}"
+        "$value": "{palette.neutral.light.2}",
+        "$description": "The page, and open parts drawn on it, such as Table. The ground a Card needs behind it."
       },
       "surface": {
-        "$value": "{palette.neutral.light.1}"
+        "$value": "{palette.neutral.light.1}",
+        "$description": "Raised parts: Card, Dialog, Composer and the secondary Button's face. Put a Card on color.bg.canvas, never on another surface."
       },
       "sunken": {
         "$value": "{palette.neutral.light.4}",
@@ -19,7 +21,8 @@
         "$description": "Floating layers. Pair with material.overlay.*."
       },
       "hover": {
-        "$value": "{palette.neutral.light.3}"
+        "$value": "{palette.neutral.light.3}",
+        "$description": "Hovered or highlighted fills: Table rows, Menu, Select and Combobox items, and secondary Buttons."
       },
       "active": {
         "$value": "{palette.neutral.light.5}",
@@ -55,11 +58,11 @@
       },
       "default": {
         "$value": "{palette.neutral.light.7}",
-        "$description": "Input and control borders."
+        "$description": "Edges of controls that are not fields, such as a secondary Button, and firmer rules. Too faint to identify an input: use color.border.field."
       },
       "strong": {
         "$value": "{palette.neutral.light.8}",
-        "$description": "Hovered borders."
+        "$description": "The strongest neutral line, for small construction details such as a Card's edge or a keycap's base. Too faint to identify an input: use color.border.field."
       },
       "field": {
         "$value": "{palette.neutral.light.9}",
@@ -78,14 +81,16 @@
           "$description": "The seal: the primary action, the current selection and focus marks that use the seal. Nothing else."
         },
         "solid-hover": {
-          "$value": "{palette.accent.light.10}"
+          "$value": "{palette.accent.light.10}",
+          "$description": "Hovered and pressed fill of a primary Button."
         },
         "subtle": {
           "$value": "{palette.accent.light.3}",
           "$description": "Tinted backgrounds for the current selection."
         },
         "subtle-hover": {
-          "$value": "{palette.accent.light.4}"
+          "$value": "{palette.accent.light.4}",
+          "$description": "Browser text selection, and a tinted background on hover."
         },
         "border": {
           "$value": "{palette.accent.light.10}",
@@ -106,14 +111,16 @@
           "$description": "The seal: the primary action, the current selection and focus marks that use the seal. Nothing else."
         },
         "solid-hover": {
-          "$value": "{palette.azurite.light.10}"
+          "$value": "{palette.azurite.light.10}",
+          "$description": "Hovered and pressed fill of a primary Button."
         },
         "subtle": {
           "$value": "{palette.azurite.light.3}",
           "$description": "Tinted backgrounds for the current selection."
         },
         "subtle-hover": {
-          "$value": "{palette.azurite.light.4}"
+          "$value": "{palette.azurite.light.4}",
+          "$description": "Browser text selection, and a tinted background on hover."
         },
         "border": {
           "$value": "{palette.azurite.light.10}",
@@ -135,17 +142,20 @@
         "$description": "The seal solid: primary buttons and selected indicators. Aliases the active seal."
       },
       "solid-hover": {
-        "$value": "{color.seal.ink.solid-hover}"
+        "$value": "{color.seal.ink.solid-hover}",
+        "$description": "Hovered and pressed fill of a primary Button. Aliases the active seal."
       },
       "subtle": {
         "$value": "{color.seal.ink.subtle}",
-        "$description": "Tinted backgrounds for selected or highlighted items."
+        "$description": "Tinted background for the current selection. Table rows use color.bg.active, and highlighted items use color.bg.hover."
       },
       "subtle-hover": {
-        "$value": "{color.seal.ink.subtle-hover}"
+        "$value": "{color.seal.ink.subtle-hover}",
+        "$description": "Browser text selection, and color.accent.subtle on hover. Aliases the active seal."
       },
       "border": {
-        "$value": "{color.seal.ink.border}"
+        "$value": "{color.seal.ink.border}",
+        "$description": "The edge of a filled accent part, such as an on Switch. Aliases the active seal."
       },
       "text": {
         "$value": "{color.seal.ink.text}",
@@ -155,55 +165,64 @@
     "focus": {
       "ring": {
         "$value": "{palette.neutral.light.12}",
-        "$description": "Focus brackets and outlines, in ink (V1c). At least 3:1 against canvas and surface."
+        "$description": "Focus brackets and outlines, in ink in both seals. At least 3:1 against canvas and surface."
       }
     },
     "success": {
       "$description": "Completed, approved, healthy.",
       "solid": {
-        "$value": "{palette.success.light.9}"
+        "$value": "{palette.success.light.9}",
+        "$description": "A small mark beside a written status, such as a dot. Never the only signal, and never behind text."
       },
       "subtle": {
-        "$value": "{palette.success.light.3}"
+        "$value": "{palette.success.light.3}",
+        "$description": "Background of a completed or approved message. color.success.text is at least 4.5:1 on it."
       },
       "border": {
-        "$value": "{palette.success.light.7}"
+        "$value": "{palette.success.light.7}",
+        "$description": "Edge around color.success.subtle. Decorative, so never the only signal."
       },
       "text": {
         "$value": "{palette.success.light.11}",
-        "$description": "At least 4.5:1 on canvas and surface."
+        "$description": "Completed or approved text and glyphs. At least 4.5:1 on canvas and surface."
       }
     },
     "warning": {
       "$description": "Needs attention, not yet a failure.",
       "solid": {
-        "$value": "{palette.warning.light.9}"
+        "$value": "{palette.warning.light.9}",
+        "$description": "A small mark beside a written status, such as a dot. Never the only signal, and never behind text."
       },
       "subtle": {
-        "$value": "{palette.warning.light.3}"
+        "$value": "{palette.warning.light.3}",
+        "$description": "Background of a message that needs attention. color.warning.text is at least 4.5:1 on it."
       },
       "border": {
-        "$value": "{palette.warning.light.7}"
+        "$value": "{palette.warning.light.7}",
+        "$description": "Edge around color.warning.subtle. Decorative, so never the only signal."
       },
       "text": {
         "$value": "{palette.warning.light.11}",
-        "$description": "At least 4.5:1 on canvas and surface."
+        "$description": "Text and glyphs that need attention. At least 4.5:1 on canvas and surface."
       }
     },
     "danger": {
       "$description": "Errors and destructive actions.",
       "solid": {
-        "$value": "{palette.danger.light.9}"
+        "$value": "{palette.danger.light.9}",
+        "$description": "A small mark beside a written error, such as a dot. Never the only signal, and never behind text."
       },
       "subtle": {
-        "$value": "{palette.danger.light.3}"
+        "$value": "{palette.danger.light.3}",
+        "$description": "Background of an error message or a failed step's mark. color.danger.text is at least 4.5:1 on it."
       },
       "border": {
-        "$value": "{palette.danger.light.7}"
+        "$value": "{palette.danger.light.7}",
+        "$description": "Edge around color.danger.subtle, such as a failed step's mark. Decorative, so never the only signal."
       },
       "text": {
         "$value": "{palette.danger.light.11}",
-        "$description": "At least 4.5:1 on canvas and surface."
+        "$description": "Field corrections, error text and destructive action labels. At least 4.5:1 on canvas and surface."
       }
     },
     "shadow": {
@@ -213,14 +232,16 @@
           "colorSpace": "oklch",
           "components": [0.2, 0, 0],
           "alpha": 0.06
-        }
+        },
+        "$description": "Light shadow ink for a finish that blurs its shadows. Su draws depth as solid planes and never uses it."
       },
       "strong": {
         "$value": {
           "colorSpace": "oklch",
           "components": [0.2, 0, 0],
           "alpha": 0.1
-        }
+        },
+        "$description": "Heavier shadow ink for a finish that blurs its shadows. Su draws depth as solid planes and never uses it."
       }
     }
   }

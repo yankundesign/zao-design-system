@@ -2,6 +2,8 @@
 
 Full reference contracts for the existing `@zao/react` exports, using the [approved template](_template.md). These files describe intent, appropriate use, actual parts, state and interaction, motion, accessibility, and decision history. The website uses a concise curated view alongside its working examples; it does not display these complete contracts.
 
+Each component page shows the spec's `use-when` and `avoid-when` as “When to use” and “When to avoid”, straight from the front matter. Edit them here, in plain sentences without Markdown.
+
 ## Coverage
 
 The [package entry point](../../packages/react/src/index.ts) exports **18 UI components**. Compound members are documented in their parent's spec. ComposerContextChip has its own spec because it is a separate export, even though its implementation shares the Composer source file. The `finish` function is a finish utility, not another UI component.

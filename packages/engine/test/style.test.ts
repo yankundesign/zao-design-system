@@ -525,10 +525,14 @@ describe('style engine', () => {
       '--zao-color-seal-ink-solid': '#000000',
       '--zao-color-seal-azurite-on': '#ffffff',
       '--zao-color-seal-azurite-solid': '#000000',
+      '--zao-color-success-subtle': '#ffffff',
+      '--zao-color-warning-subtle': '#ffffff',
+      '--zao-color-danger-subtle': '#ffffff',
     };
     const results = evaluateContrast(variables);
-    // Text, semantic text, seal text and field edges on two surfaces, plus three on-solid pairs.
-    expect(results).toHaveLength(25);
+    // Text, semantic text, seal text and field edges on two surfaces, plus three on-solid pairs
+    // and three status texts on their tints.
+    expect(results).toHaveLength(28);
     expect(results.every((result) => result.pass)).toBe(true);
   });
 });

@@ -47,6 +47,26 @@ describe('every finish is complete', () => {
   });
 });
 
+describe('every semantic color says when to use it', () => {
+  it('describes each color role in every context', () => {
+    for (const ctx of contexts) {
+      const undescribed = ids(resolved[ctx.id]!).filter(
+        (id) => id.startsWith('color.') && !resolved[ctx.id]![id]!.$description?.trim(),
+      );
+      expect(undescribed, ctx.id).toEqual([]);
+    }
+  });
+
+  it('says more than the contrast it promises', () => {
+    for (const ctx of contexts) {
+      const promiseOnly = ids(resolved[ctx.id]!).filter(
+        (id) => id.startsWith('color.') && /^At least /.test(resolved[ctx.id]![id]!.$description!),
+      );
+      expect(promiseOnly, ctx.id).toEqual([]);
+    }
+  });
+});
+
 describe('structure is shared, finish is chosen', () => {
   // Anything that decides size or layout must be identical across finishes.
   const structural = (id: string) =>
@@ -381,7 +401,7 @@ describe('contrast', () => {
           });
         }
       }
-      for (const pair of contrastPromises.onSeal) {
+      for (const pair of [...contrastPromises.onSeal, ...contrastPromises.onSubtle]) {
         it(`${pair.foreground} on ${pair.background} is at least ${pair.minimum}:1`, () => {
           expect(
             contrast(resolved[ctx.id]!, pair.foreground, pair.background),

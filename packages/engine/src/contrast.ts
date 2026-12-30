@@ -19,6 +19,12 @@ export const contrastPromises = {
     { foreground: 'color.seal.ink.on', background: 'color.seal.ink.solid', minimum: 4.5 },
     { foreground: 'color.seal.azurite.on', background: 'color.seal.azurite.solid', minimum: 4.5 },
   ],
+  /** Status text on its own tint, as the subtle tokens' descriptions promise. */
+  onSubtle: [
+    { foreground: 'color.success.text', background: 'color.success.subtle', minimum: 4.5 },
+    { foreground: 'color.warning.text', background: 'color.warning.subtle', minimum: 4.5 },
+    { foreground: 'color.danger.text', background: 'color.danger.subtle', minimum: 4.5 },
+  ],
 } as const;
 
 export const contrastCases = [
@@ -57,6 +63,7 @@ export function evaluateContrast(variables: Record<string, string>): ContrastRes
     contrastPromises.onAccent.background,
     contrastPromises.onAccent.minimum,
   );
-  for (const pair of contrastPromises.onSeal) check(pair.foreground, pair.background, pair.minimum);
+  for (const pair of [...contrastPromises.onSeal, ...contrastPromises.onSubtle])
+    check(pair.foreground, pair.background, pair.minimum);
   return results;
 }
