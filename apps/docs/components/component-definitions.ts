@@ -23,6 +23,7 @@ export type ComponentId =
 export interface ComponentDefinition {
   title: string;
   description: string;
+  /** How to compose the part. When to use or avoid it comes from its spec in `docs/components`. */
   usage: string[];
   accessibility: string;
   example: string;
@@ -34,7 +35,7 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
     title: 'Plan',
     description: 'A named run of steps on a rail, each with its status in words.',
     usage: [
-      'Use Plan to show a host-owned sequence of work. The component renders statuses; the host runs, retries, and changes steps.',
+      'The component renders statuses; the host runs, retries, and changes steps.',
       'Give the section a visible label. Keep each step title concrete and use detail for its scope or output.',
       'Nest the product that a step produced under that step. A waiting step needs the person; a declined step counts as resolved.',
       'Give a finished step a reading when the host measured one, such as how long it took. It sits under the status in tabular figures.',
@@ -63,7 +64,6 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
     title: 'ApprovalGate',
     description: 'A request that becomes a sealed record once a person decides.',
     usage: [
-      'Use it when a consequential action needs an explicit approval or decline.',
       'Keep title, facts, and note specific to the requested change. Nothing changes until the host accepts the callback and supplies a decision.',
       'Pass mark for the approved record impression. The host owns the decision wording, person, and time.',
       'Pending disables Decline and puts the Approve action into Button loading. A decision replaces the actions in place.',
@@ -216,7 +216,6 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
     title: 'IconButton',
     description: 'An icon-only action with a required accessible name.',
     usage: [
-      'Use an icon button when its symbol is familiar and the surrounding context makes the action clear. Use Button when a visible label would explain the action better.',
       'Choose an icon from iconoir-react and provide an aria-label that names the action. The same label appears in the tooltip on hover or keyboard focus.',
       'IconButton shares Button’s square construction, hover lift, and press feedback. Use secondary or quiet for supporting actions and primary for the main action.',
     ],
@@ -287,7 +286,6 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
     title: 'Card',
     description: 'A passive surface that groups related content.',
     usage: [
-      'Use a card when content needs a distinct surface and a clear boundary.',
       'Put headings and actions inside the card. Keep the card itself non-interactive.',
       'Choose Split for content beside data, Stacked for a single reading column, Compact for a short summary, or Media when a visual leads the content.',
       'Compose the layout with children and spacing classes. Each layout uses the same Card and follows the selected finish.',
@@ -310,8 +308,7 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
     title: 'Combobox',
     description: 'A searchable single choice for a list that needs filtering.',
     usage: [
-      'Use a combobox when the list is long enough that searching is faster than scanning.',
-      'Give every option a distinct label. Use Select when the list is short and fixed.',
+      'Give every option a distinct label.',
       'A fill highlights the option being navigated. The checkmark identifies the selected value.',
     ],
     accessibility:
@@ -330,7 +327,6 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
     title: 'Dialog',
     description: 'A surface for a decision that cannot wait.',
     usage: [
-      'Use a dialog when the decision must be made before returning to the page.',
       'Give it a concise title and an explicit close action. Keep the main action inside the dialog.',
       'The frame is still. It opens as its drawing, then builds in place. A veil sets the page back; closing is immediate.',
       'Trigger and Close share Button’s primary, secondary, quiet, and danger variants and 28px, 34px, and 40px sizes. Trigger defaults to secondary and Close to quiet.',
@@ -366,7 +362,6 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
     title: 'Menu',
     description: 'A short list of actions attached to a trigger.',
     usage: [
-      'Use a menu for related actions that would crowd the page when shown together.',
       'Use clear verbs for actions. Do not hide the main action in a menu.',
       'A fill highlights the hovered or navigated action. Keyboard focus adds a visible outline.',
       'Give an action its shortcut as people read it, such as "⌘K" or "Ctrl+K". Each key is drawn as its own keycap; the host binds the key.',
@@ -419,8 +414,7 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
     title: 'Select',
     description: 'A single choice from a short, fixed set of options.',
     usage: [
-      'Use Select when the available choices can be scanned without searching.',
-      'Keep option labels short and distinct. Use Combobox when people need to filter a longer list.',
+      'Keep option labels short and distinct.',
       'A fill highlights the option being navigated. The checkmark identifies the selected value.',
     ],
     accessibility:
@@ -459,7 +453,7 @@ export const definitions: Record<ComponentId, ComponentDefinition> = {
     title: 'Table',
     description: 'Records in aligned columns inside one grounded frame.',
     usage: [
-      'Use a table when the same attributes repeat across records and people need to compare their values. Let the primary column lead; keep IDs and supporting metadata subordinate.',
+      'Let the primary column lead; keep IDs and supporting metadata subordinate.',
       'Compose native table parts inside Root. Give the table an aria-label and use Caption for additional context. Use scope="row" on the primary cell when it names the record.',
       'Set numeric on number columns to align comparable values and use tabular figures. Keep units in the heading or alongside the value.',
       'Keep records on one steady reading plane. Sorting, selection, and actions belong to explicit buttons, checkboxes, and menus; the table does not manage their state.',
