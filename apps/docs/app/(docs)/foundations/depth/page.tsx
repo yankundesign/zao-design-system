@@ -69,7 +69,8 @@ export default async function DepthPage() {
         <p className="type-body text-muted">
           Each plane is drawn in two flat bands, 叠晕: the near band beside the face and the far
           band at the base. The bands are shades of the part’s own semantic face. Light faces step
-          toward black, dark faces toward white, and solid seal faces always toward black. The
+          toward black and dark faces toward white. Seal faces do the reverse: in light they are too
+          deep for a darker step to show, so they step toward white, and in dark toward black. The
           bottom plane is slightly darker than the side plane, so it reads as a part, not a shadow.
           Depth is drawn, never blurred.
         </p>

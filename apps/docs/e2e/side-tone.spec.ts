@@ -5,10 +5,12 @@ import type { Locator, Page } from '@playwright/test';
 /*
  * Side planes (finish plan V2, Oct 11). A lifted part shows the gap between its face and its
  * fixed base as two planes toward the depth axis, each drawn in two flat bands (叠晕). Every
- * band is a shade of the part's own semantic face: light faces step toward black, dark faces
- * toward white, and solid seal faces always toward black. In both modes a plane's far band is
- * darker than its near band, and the bottom plane is only slightly darker than the side plane,
- * so it never reads as a detached shadow. Native targets and layout never move.
+ * band is a shade of the part's own semantic face: light faces step toward black and dark faces
+ * toward white. Solid seal faces do the reverse in both seals: they are deep in light, where a
+ * darker step would not show, so they step toward white there and toward black in dark (Dec 30).
+ * In both modes a plane's far band is darker than its near band, and the bottom plane is only
+ * slightly darker than the side plane, so it never reads as a detached shadow. Native targets and
+ * layout never move.
  */
 
 const studies = [
@@ -187,6 +189,16 @@ function expectBanded(reading: Planes, description: string, toward: 'black' | 'w
   );
 }
 
+/** A primary's sides must read as sides, never blend into its face. */
+function expectReadableSides(reading: Planes, description: string) {
+  for (const band of ['xNear', 'xFar', 'yNear', 'yFar'] as const) {
+    expect(
+      contrast(reading[band], reading.face),
+      `${description}: ${band} against the face`,
+    ).toBeGreaterThanOrEqual(1.4);
+  }
+}
+
 async function pose(page: Page, target: Locator, frame: Locator, state: Pose) {
   await target.scrollIntoViewIfNeeded();
   if (state === 'rest') await page.mouse.move(0, 0);
@@ -198,6 +210,8 @@ async function pose(page: Page, target: Locator, frame: Locator, state: Pose) {
 for (const study of studies) {
   for (const mode of modes) {
     const shade = mode === 'light' ? 'black' : 'white';
+    // Seal faces are deep in light, so their planes step the other way from a surface face's.
+    const sealShade = mode === 'light' ? 'white' : 'black';
 
     test(`${study.name}, ${mode}: Button planes rest a control depth, lift with the face and close on press`, async ({
       page,
@@ -222,12 +236,13 @@ for (const study of studies) {
               expect(reading.face[3], 'quiet rest has no filled face').toBe(0);
               expect(reading.rest, 'quiet rest has no planes').toBe(0);
             } else {
-              expectBanded(reading, description, label === 'Save changes' ? 'black' : shade);
+              expectBanded(reading, description, label === 'Save changes' ? sealShade : shade);
               expect(reading.rest, `${description}: control rest depth`).toBe(3);
               expect(reading.offset, `${description}: face travel`).toBe(
                 state === 'rest' ? 0 : state === 'hover' ? 2 : -3,
               );
             }
+            if (label === 'Save changes') expectReadableSides(reading, description);
             if (mode === 'dark' && label === 'Review details' && state !== 'press') {
               // Keep the construction legible against near-black surface backing.
               expect(
@@ -241,6 +256,33 @@ for (const study of studies) {
           }
         }
       }
+    });
+
+    test(`${study.name}, ${mode}: an azurite primary and a nested ink island both show their planes`, async ({
+      page,
+    }) => {
+      const island = await openSurface(page, 'button', study.realQuietInstrument, mode);
+      const button = island
+        .locator('[data-zao-specimen="button"]')
+        .first()
+        .getByRole('button', { name: 'Save changes', exact: true });
+      const read = async (seal: 'azurite' | 'ink') => {
+        await island.evaluate((node, value) => {
+          (node as HTMLElement).dataset.zaoSeal = value;
+        }, seal);
+        await settle(island);
+        return planes(button, ':scope > [data-zao-slot="face"]', ':scope > [data-zao-slot="side"]');
+      };
+      await page.evaluate(() => {
+        document.documentElement.dataset.zaoSeal = 'azurite';
+      });
+      const azurite = await read('azurite');
+      expectBanded(azurite, 'azurite', sealShade);
+      if (mode === 'light') expectReadableSides(azurite, 'azurite');
+      const ink = await read('ink');
+      expectBanded(ink, 'ink inside azurite', sealShade);
+      expectReadableSides(ink, 'ink inside azurite');
+      expect(ink.face, 'the two seals are different faces').not.toEqual(azurite.face);
     });
 
     test(`${study.name}, ${mode}: on and off Switch thumbs carry banded planes without moving native targets`, async ({
