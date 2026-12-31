@@ -258,12 +258,26 @@
   --zao-construction-side: var(--zao-plane-x-near);
 }
 
-/* A seal-colored face (the primary action, an on Switch face) always steps toward black. */
+/* A seal-colored face (the primary action) is deep in light, where darker steps blend into it, and
+ * pale or mid-toned in dark. Its planes step toward white in light and toward black in dark, in both
+ * seals (Dec 30). The far band stays the darker one either way. */
 @utility construction-shading-solid {
-  --zao-plane-x-near: color-mix(in oklch, var(--zao-construction-face), black 14%);
-  --zao-plane-x-far: color-mix(in oklch, var(--zao-construction-face), black 24%);
-  --zao-plane-y-near: color-mix(in oklch, var(--zao-construction-face), black 21%);
-  --zao-plane-y-far: color-mix(in oklch, var(--zao-construction-face), black 28%);
+  --zao-plane-x-near: light-dark(
+    color-mix(in oklch, var(--zao-construction-face), white 38%),
+    color-mix(in oklch, var(--zao-construction-face), black 14%)
+  );
+  --zao-plane-x-far: light-dark(
+    color-mix(in oklch, var(--zao-construction-face), white 28%),
+    color-mix(in oklch, var(--zao-construction-face), black 24%)
+  );
+  --zao-plane-y-near: light-dark(
+    color-mix(in oklch, var(--zao-construction-face), white 33%),
+    color-mix(in oklch, var(--zao-construction-face), black 21%)
+  );
+  --zao-plane-y-far: light-dark(
+    color-mix(in oklch, var(--zao-construction-face), white 24%),
+    color-mix(in oklch, var(--zao-construction-face), black 28%)
+  );
   --zao-construction-side: var(--zao-plane-x-near);
 }
 
@@ -1809,12 +1823,9 @@
     --button-icon-size: var(--zao-size-icon-md);
   }
 
-  /* The seal face steps toward black in both modes. */
+  /* The seal face has its own steps, so its planes read as clearly as a surface face's. */
   &[data-zao-variant='primary'] {
-    --zao-plane-x-near: color-mix(in oklch, var(--zao-construction-face), black 14%);
-    --zao-plane-x-far: color-mix(in oklch, var(--zao-construction-face), black 24%);
-    --zao-plane-y-near: color-mix(in oklch, var(--zao-construction-face), black 21%);
-    --zao-plane-y-far: color-mix(in oklch, var(--zao-construction-face), black 28%);
+    @apply construction-shading-solid;
   }
 
   &:is([data-zao-variant='secondary'], [data-zao-variant='danger']) {

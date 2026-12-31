@@ -131,6 +131,8 @@ ZAO is a design system built to be used well by agents. The same idea applies he
 - **Arrival.** The used marks lengthen and ink clockwise from zero over two grade-1 beats on the fold, and the count follows the same registered number. It plays once, when the ring is first seen or its data lands. `still` turns it off; the landing workspace uses it, because its drawing copies the window. Print and reduced motion show the reading complete.
 - **Rules.** This replaces "the ring never animates from zero" and C3's "nothing grows from zero" for the ring only. Every other chart keeps rule 5. No tokens, dependencies, published props or changesets.
 
+**Requested primary Button sides (Dec 30, published):** Yankun asked for the black primary Button's sides to be as obvious as the secondary's, not blended with its face, then asked for azurite too. In light, both seals' planes step toward white from the face's own ink (38% and 28% on the side, 33% and 24% on the bottom); the far band stays the darker one. This replaces V2's "solid seal faces toward black" in light only: both seals keep their darker steps in dark. The rule lives in `construction-shading-solid`. Geometry, motion, focus and disabled faces are unchanged.
+
 ## Repo map
 
 | Path              | What it is                                                                                                                          |
